@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.venv-local/
+.pip-cache/
+.tmp/
+
+# Local environment / secrets
+.env
+.env.*
+*.local
+
+# User-uploaded content (may contain personal photos)
+static/uploads/
+
+# Course materials and slide decks (not part of the source code)
+*.pptx
+*.pdf
+ppt/
+
+# Logs
+*.log
+logs/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

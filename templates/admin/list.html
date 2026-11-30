@@ -1,0 +1,200 @@
+{% extends 'user/base.html' %}
+
+{% block title %}
+    提交订单
+{% endblock %}
+{% block head %}
+    <link rel="stylesheet" href="{{ url_for('static',filename='css/admin.css') }}">
+    <script src="{{ url_for('static',filename='js/admin.js') }}"></script>
+    <link href="{{ url_for('static',filename='css/index.css') }}" rel="stylesheet" type="text/css"/>
+    <!-- 最新版本的 Bootstrap 核心 CSS 文件 -->
+{% endblock %}
+{% block main %}
+    <div class="container cart">
+        <section class="admin-page-intro">
+            <span>ADMIN REVIEW</span>
+            <h1>审核中心</h1>
+            <p>处理校园实名认证和待审核商品，维护线下交易安全。</p>
+            <strong class="admin-unhandled-total">
+                {{ (pending_users|default([])|length) + (productList|default([])|length) }} 条未处理
+            </strong>
+        </section>
+
+        <section class="admin-review-section" id="identity-review">
+            <div class="admin-section-head">
+                <div>
+                    <span>IDENTITY</span>
+                    <h2>待审核实名认证</h2>
+                </div>
+                <strong>{{ pending_users|default([])|length }} 条</strong>
+            </div>
+            <div class="admin-identity-list">
+                {% for applicant in pending_users|default([]) %}
+                    <article class="admin-identity-card">
+                        <img src="{{ applicant.img_url }}" alt="{{ applicant.username }}">
+                        <div class="admin-identity-copy">
+                            <strong>{{ applicant.real_name or applicant.username }}</strong>
+                            <span>账号：{{ applicant.username }} · {{ applicant.email }}</span>
+                            <span>学号：{{ applicant.student_id or '未填写' }} · 手机：{{ applicant.phone or '未填写' }}</span>
+                            <span>学院：{{ applicant.college or '未填写' }} · 专业：{{ applicant.major or '未填写' }}</span>
+                            <span>年级：{{ applicant.grade or '未填写' }} · 班级：{{ applicant.class_name or '未填写' }}</span>
+                        </div>
+                        <div class="admin-identity-actions">
+                            <form action="{{ url_for('review_identity',user_id=applicant.id,action='approve') }}" method="post">
+                                <button type="submit" class="admin-approve">通过认证</button>
+                            </form>
+                            <form action="{{ url_for('review_identity',user_id=applicant.id,action='reject') }}" method="post">
+                                <button type="submit" class="admin-reject">驳回资料</button>
+                            </form>
+                        </div>
+                    </article>
+                {% else %}
+                    <p class="admin-empty">当前没有待审核的实名认证。</p>
+                {% endfor %}
+            </div>
+        </section>
+
+        <div class="admin-section-head product-review-head">
+            <div>
+                <span>PRODUCTS</span>
+                <h2>待审核商品</h2>
+            </div>
+            <strong>{{ productList|length }} 条</strong>
+        </div>
+        <table cellSpacing="1" cellPadding="0" width="100%" align="center" bgColor="#f5fafe" border="0">
+            <TBODY>
+            <tr>
+                <td class="ta_01" align="center">
+                    <h2>待审核商品列表</h2>
+                </td>
+            </tr>
+            <td class="ta_01" align="center" bgColor="#f5fafe">
+                <table cellspacing="0" cellpadding="1" rules="all"
+                       bordercolor="gray" border="1" id="DataGrid1"
+                       style="BORDER-RIGHT: gray 1px solid; BORDER-TOP: gray 1px solid; BORDER-LEFT: gray 1px solid; WIDTH: 100%; WORD-BREAK: break-all; BORDER-BOTTOM: gray 1px solid; BORDER-COLLAPSE: collapse; BACKGROUND-COLOR: #f5fafe; WORD-WRAP: break-word">
+
+                {% if productList |length > 0 %}
+                        <tr style="FONT-WEIGHT: bold; FONT-SIZE: 12pt; HEIGHT: 25px; BACKGROUND-COLOR: #afd1f3">
+                            <td align="center" width="20%">
+                                申请时间
+                            </td>
+                            <td align="center">
+                                商品名称
+                            </td>
+                            <td width="10%" align="center">
+                                详情
+                            </td>
+                        </tr>
+                        {% for product in productList %}
+                            <tr onmouseover="this.style.backgroundColor = 'white'"
+                                onmouseout="this.style.backgroundColor = '#F5FAFE';">
+                                <td style="CURSOR: hand; HEIGHT: 22px" align="center"
+                                    width="12%">
+                                    {{ product.pdate }}
+                                </td>
+                                <td style="CURSOR: hand; HEIGHT: 22px" align="center">
+                                    {{ product["pname"] }}
+                                </td>
+                                <td style="CURSOR: hand; HEIGHT: 22px" align="center"
+                                    width="10%">
+                                    <a href="#" class="open_detail" id="{{ product.id }}">点我看详情</a>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    {% else %}
+                        <section class="result table clearfix null_page"></section>
+                    {% endif %}
+
+
+                </table>
+            </td>
+            </tr>
+            </TBODY>
+        </table>
+    </div>
+
+    {#    商品详情模态框#}
+    <button type="button" style="display: none;" class="btn btn-primary open_detail_model" data-toggle="modal"
+            data-target=".bs-example-modal-sm">Small modal
+    </button>
+    <div class="modal fade bs-example-modal-sm" tabindex="-1" role="dialog" aria-labelledby="mySmallModalLabel">
+        <div class="modal-dialog modal-sm" role="document">
+            <div class="modal-content">
+                <button type="button" class="close index_close" data-dismiss="modal" aria-label="Close"><span
+                        aria-hidden="true">&times;</span></button>
+                <div class="inner_body">
+                    <form action="#" id="product_form" method="post" enctype="multipart/form-data">
+                        <div id="do_area">
+                            <button type="button" class="btn btn-lg btn-primary pass">通过</button>
+                            <button type="button" class="btn btn-lg btn-danger nopass">驳回</button>
+                        </div>
+                        <button type="button" class="btn btn-success fb" style="width: 100%;"
+                                onclick="checkAll()">用户提交商品详情
+                        </button>
+                        <div class="input-group">
+                            <span class="input-group-addon" id="basic-addon1">商品类别</span>
+                            <div class="dropdown menu_cate">
+                                <button class="btn btn-default dropdown-toggle" type="button" id="dropdownMenu1"
+                                        data-toggle="dropdown" aria-haspopup="true" aria-expanded="true">
+                                    <span class="one_cate" id="one">男装</span>
+                                    <span class="caret"></span>
+                                </button>
+                            </div>
+                            <div class="dropdown menu_cate">
+                                <button class="btn btn-default dropdown-toggle" type="button" id="dropdownMenu2"
+                                        data-toggle="dropdown" aria-haspopup="true" aria-expanded="true">
+                                    <span class="two-cate" id="two">西服</span>
+                                    <span class="caret"></span>
+                                </button>
+
+                            </div>
+                        </div>
+                        <div class="input-group">
+                            <span class="input-group-addon" id="basic-addon1">商品名称</span>
+                            <input type="text" maxlength="50" id="pname" class="form-control must_input_product"
+                                   name="pname" placeholder="商品名称" aria-describedby="basic-addon1" readonly value="1">
+                        </div>
+                        <div class="input-group">
+                            <span class="input-group-addon" id="basic-addon1">商品描述</span>
+                            <textarea class="form-control must_input_product" id="pDesc" name="pDesc" rows="3"
+                                      placeholder="说说你的商品吧~" readonly>111</textarea>
+                        </div>
+                        <div class="input-group">
+                            <span class="input-group-addon" id="basic-addon1">商品数量</span>
+                            <input type="number" max="100" maxlength="2" id="counts"
+                                   onkeyup="this.value=this.value.replace(/\D/g,'')"
+                                   onafterpaste="this.value=this.value.replace(/\D/g,'')"
+                                   class="form-control must_input_product" name="counts" placeholder="商品数量"
+                                   aria-describedby="basic-addon1" readonly value="1">
+                        </div>
+                        <div class="input-group">
+                            <span class="input-group-addon" id="basic-addon1">商品原价</span>
+                            <input type="number" maxlength="8" id="old_price"
+                                   onkeyup="value=value.replace(/[^\d.]/g,'')"
+                                   class="form-control must_input_product" name="old_price" placeholder="商品原价"
+                                   aria-describedby="basic-addon1" readonly>
+                        </div>
+                        <div class="input-group">
+                            <span class="input-group-addon" id="basic-addon1">商品售价</span>
+                            <input type="number" maxlength="8" onkeyup="value=value.replace(/[^\d.]/g,'')"
+                                   id="new_price" class="form-control must_input_product" name="new_price"
+                                   placeholder="你出价" aria-describedby="basic-addon1" readonly value="22">
+                        </div>
+                        <div class="input-group">
+                            <span class="input-group-addon" id="basic-addon1">商品照片</span>
+                            <div class="htmleaf-container">
+                                <div class="container" id="product_img">
+
+                                </div>
+                            </div>
+                        </div>
+                        <div class="copy-right">
+                            <p style="text-align: center">© 2026 山东大学二手交易</p>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+{% endblock %}

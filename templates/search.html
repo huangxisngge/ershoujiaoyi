@@ -1,0 +1,108 @@
+{% extends 'user/base.html' %}
+
+{% block title %}
+    搜索商品
+{% endblock %}
+
+{% block head %}
+    <link href="{{ url_for('static', filename='css/product.css') }}" rel="stylesheet" type="text/css"/>
+{% endblock %}
+
+{% block main %}
+    <div class="container searchPage">
+        <header class="search-page-head">
+            <span>CURATED CAMPUS MARKET</span>
+            <h1>找到刚刚好的那一件。</h1>
+            <form class="search-page-form" action="{{ url_for('product.search') }}" method="get">
+                <input type="search" name="q" value="{{ keyword }}" placeholder="输入商品名称、品牌或关键词" autofocus>
+                <button type="submit">搜索</button>
+            </form>
+        </header>
+
+        <form class="search-filters" action="{{ url_for('product.search') }}" method="get">
+            <input type="hidden" name="q" value="{{ keyword }}">
+            <div class="filter-group">
+                <span class="filter-label">价格区间</span>
+                <label><input type="number" min="0" step="1" name="min_price" value="{{ min_price }}" placeholder="最低价"> 元</label>
+                <span class="filter-dash">—</span>
+                <label><input type="number" min="0" step="1" name="max_price" value="{{ max_price }}" placeholder="最高价"> 元</label>
+            </div>
+
+            <div class="filter-group">
+                <span class="filter-label">商品成色</span>
+                <div class="filter-options">
+                    <label><input type="radio" name="condition" value="" {% if not condition %}checked{% endif %}><span>全部</span></label>
+                    <label><input type="radio" name="condition" value="全新" {% if condition == '全新' %}checked{% endif %}><span>全新</span></label>
+                    <label><input type="radio" name="condition" value="95新" {% if condition == '95新' %}checked{% endif %}><span>95新</span></label>
+                    <label><input type="radio" name="condition" value="9成新" {% if condition == '9成新' %}checked{% endif %}><span>9成新</span></label>
+                    <label><input type="radio" name="condition" value="8成新" {% if condition == '8成新' %}checked{% endif %}><span>8成新</span></label>
+                </div>
+            </div>
+
+            <div class="filter-group filter-sort">
+                <span class="filter-label">排序</span>
+                <select name="sort">
+                    <option value="new" {% if sort == 'new' %}selected{% endif %}>最近发布</option>
+                    <option value="price_asc" {% if sort == 'price_asc' %}selected{% endif %}>价格从低到高</option>
+                    <option value="price_desc" {% if sort == 'price_desc' %}selected{% endif %}>价格从高到低</option>
+                    <option value="popular" {% if sort == 'popular' %}selected{% endif %}>浏览量最高</option>
+                </select>
+            </div>
+
+            <button class="filter-submit" type="submit">应用筛选</button>
+            <a class="filter-reset" href="{{ url_for('product.search') }}">重置</a>
+        </form>
+
+        <div class="search-result-head">
+            <div>
+                <span class="section-eyebrow">SEARCH RESULTS</span>
+                <h2>{% if keyword %}“{{ keyword }}”{% else %}全部商品{% endif %}</h2>
+            </div>
+            <span>共 {{ pagination.total }} 件</span>
+        </div>
+
+        {% if products %}
+            <div class="search-results-grid">
+                {% for product in products %}
+                    <a class="search-result-card" href="{{ url_for('product.detail',id=product.id) }}">
+                        <div class="search-result-image">
+                            <img src="{{ product.head_img }}" alt="{{ product.pname }}">
+                            <span class="condition-badge">{{ product.condition_level or '9成新' }}</span>
+                        </div>
+                        <div class="search-result-copy">
+                            <span class="search-result-meta">{{ product.categorysecond.csname if product.categorysecond else '校园好物' }} · 仅 {{ product.counts }} 件</span>
+                            <h3>{{ product.pname }}</h3>
+                            <div class="search-result-price">
+                                <strong>¥{{ product.new_price }}</strong>
+                                <del>¥{{ product.old_price }}</del>
+                            </div>
+                            <span class="search-result-link">查看详情 <b>→</b></span>
+                        </div>
+                    </a>
+                {% endfor %}
+            </div>
+        {% else %}
+            <section class="search-empty">
+                <span>NO MATCHES</span>
+                <h2>暂时没有符合条件的商品</h2>
+                <p>可以扩大价格区间、调整成色，或换一个关键词。</p>
+                <a href="{{ url_for('product.search') }}">查看全部商品</a>
+            </section>
+        {% endif %}
+
+        {% if pagination.pages > 1 %}
+            <nav class="search-pagination" aria-label="搜索结果分页">
+                {% for page in pagination.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+                    {% if page %}
+                        <a class="{% if page == pagination.page %}is-current{% endif %}"
+                           href="{{ url_for('product.search',q=keyword,min_price=min_price,max_price=max_price,condition=condition,sort=sort,page=page) }}">
+                            {{ page }}
+                        </a>
+                    {% else %}
+                        <span>…</span>
+                    {% endif %}
+                {% endfor %}
+            </nav>
+        {% endif %}
+    </div>
+{% endblock %}

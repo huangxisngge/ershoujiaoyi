@@ -1,0 +1,594 @@
+{% extends 'user/base.html' %}
+
+{% macro render_order(order, perspective) %}
+    {% set confirmations = order.confirmations %}
+    {% set buyer_confirmed = (confirmations|selectattr('user_id', 'equalto', order.uid)|list|length) > 0 %}
+    {% set seller_confirmed = (confirmations|selectattr('role', 'equalto', 'seller')|list|length) %}
+    {% set seller_ids = [] %}
+    {% for item in order.orderItems %}
+        {% if item.product and item.product.uid and item.product.uid not in seller_ids %}
+            {% set _ = seller_ids.append(item.product.uid) %}
+        {% endif %}
+    {% endfor %}
+    {% set current_confirmed = (confirmations|selectattr('user_id', 'equalto', uid)|list|length) > 0 %}
+    <article class="trade-order-card" data-order-id="{{ order.id }}">
+        <header class="trade-order-head">
+            <div>
+                <span>{{ '购买订单' if perspective == 'buyer' else '售出订单' }}</span>
+                <strong>
+                    {% if order.state == 1 %}交易完成
+                    {% elif order.state == 2 %}已取消
+                    {% elif current_confirmed %}等待对方确认
+                    {% else %}待双方确认交易
+                    {% endif %}
+                </strong>
+            </div>
+            <small>{{ order.ordertime }}</small>
+        </header>
+
+        <div class="trade-order-items">
+            {% for item in order.orderItems %}
+                <div class="trade-order-item">
+                    <a href="{{ url_for('product.detail',id=item.product.id) }}">
+                        <img src="{{ item.product.head_img }}" alt="{{ item.product.pname }}">
+                    </a>
+                    <div>
+                        <span>{{ item.product.condition_level or '9成新' }} · 线下交易</span>
+                        <a href="{{ url_for('product.detail',id=item.product.id) }}">{{ item.product.pname }}</a>
+                        <small>卖家：{{ item.product.user.username if item.product.user else '校园卖家' }}</small>
+                    </div>
+                    <p>¥{{ item.product.new_price }} × {{ item.count }}<strong>¥{{ item.sub_total }}</strong></p>
+                </div>
+            {% endfor %}
+        </div>
+
+        <div class="trade-order-confirmation">
+            <div class="{{ 'is-confirmed' if buyer_confirmed else '' }}">
+                <span>{{ '✓' if buyer_confirmed else '○' }}</span> 买家确认
+            </div>
+            <div class="{{ 'is-confirmed' if seller_confirmed >= seller_ids|length and seller_ids|length > 0 else '' }}">
+                <span>{{ '✓' if seller_confirmed >= seller_ids|length and seller_ids|length > 0 else '○' }}</span>
+                卖家确认 {{ seller_confirmed }}/{{ seller_ids|length }}
+            </div>
+        </div>
+
+        <footer class="trade-order-foot">
+            <span>订单编号：{{ order.id }}</span>
+            <strong>¥{{ order.total_money }}</strong>
+            {% if order.state == 0 %}
+                <div class="trade-order-actions">
+                    {% if not current_confirmed %}
+                        <button type="button" class="confirm-order" data-order-id="{{ order.id }}">确认交易完成</button>
+                    {% endif %}
+                    <button type="button" class="cancel-order" data-order-id="{{ order.id }}">取消订单</button>
+                </div>
+            {% elif order.state == 2 %}
+                <span class="trade-order-cancelled">取消原因：{{ order.cancel_reason or '用户取消交易' }}</span>
+            {% endif %}
+        </footer>
+    </article>
+{% endmacro %}
+
+{% block title %}
+    个人主页
+{% endblock %}
+
+{% block head %}
+    <script src="{{ url_for('static',filename='js/jquery-3.1.1.min.js') }}"></script>
+    <link rel="stylesheet" href="{{ url_for('static',filename='css/userInfo.css', v='20261124-2') }}">
+    <link rel="stylesheet" href="{{ url_for('static',filename='css/order_cart.css', v='20261124-2') }}">
+    <link rel="stylesheet" href="{{ url_for('static',filename='css/cart.css', v='20261124-2') }}">
+    <link href="{{ url_for('static',filename='css/style_img.css', v='20261124-2') }}" rel="stylesheet">
+    <script src="{{ url_for('static',filename='js/userInfo.js', v='20261124-2') }}"></script>
+    <script src="{{ url_for('static',filename='js/carts.js', v='20261124-2') }}"></script>
+    <script src="{{ url_for('static',filename='js/order-actions.js', v='20261124-2') }}"></script>
+    <script src="{{ url_for('static',filename='js/message-reply.js', v='20261125-1') }}"></script>
+{% endblock %}
+
+{% block main %}
+    <div class="container">
+
+        <div class="user_msg1">
+            <div class="container inner_container">
+                <div>
+                    <section class="identity-verification" id="identityVerification">
+                        <div class="identity-verification-copy">
+                            <span>CAMPUS VERIFICATION</span>
+                            <h2>校园实名认证</h2>
+                            {% if user.verification_status == 2 %}
+                                <p>已完成实名认证。你的姓名和学号仅用于交易安全审核。</p>
+                            {% elif user.verification_status == 1 %}
+                                <p>实名资料已提交，正在等待管理员审核。</p>
+                            {% elif user.verification_status == 3 %}
+                                <p>上一次认证未通过，请核对姓名、学号和手机号后重新提交。</p>
+                            {% else %}
+                                <p>发布商品、确认交易和联系卖家前，必须先完成校园实名认证。</p>
+                            {% endif %}
+                        </div>
+                        {% if user.verification_status == 2 %}
+                            <div class="identity-verified-mark">
+                                <strong>✓</strong>
+                                <span>{{ user.real_name or user.name or user.username }}</span>
+                                <small>
+                                    {% if user.student_id %}
+                                        学号 {{ user.student_id }}
+                                        · {{ user.college or '学院未填写' }}
+                                        · {{ user.major or '专业未填写' }}
+                                        · {{ user.grade or '年级未填写' }}
+                                        · {{ user.class_name or '班级未填写' }}
+                                    {% else %}
+                                        管理员账号 · 已通过审核
+                                    {% endif %}
+                                </small>
+                            </div>
+                        {% elif user.verification_status == 1 %}
+                            <div class="identity-pending-mark">
+                                <strong>审核中</strong>
+                                <span>{{ user.real_name }} · {{ user.student_id }}</span>
+                                <small>
+                                    {{ user.college or '学院未填写' }}
+                                    · {{ user.major or '专业未填写' }}
+                                    · {{ user.grade or '年级未填写' }}
+                                    · {{ user.class_name or '班级未填写' }}
+                                </small>
+                            </div>
+                        {% else %}
+                            <form id="identityVerifyForm" class="identity-form">
+                                <div>
+                                    <label for="real_name">真实姓名</label>
+                                    <input id="real_name" name="real_name" class="form-control" maxlength="20"
+                                           value="{{ user.real_name or '' }}" placeholder="请输入证件姓名">
+                                </div>
+                                <div>
+                                    <label for="student_id">学号</label>
+                                    <input id="student_id" name="student_id" class="form-control" maxlength="30"
+                                           value="{{ user.student_id or '' }}" placeholder="请输入山东大学学号">
+                                </div>
+                                <div>
+                                    <label for="verify_college">学院</label>
+                                    <input id="verify_college" name="college" class="form-control" maxlength="100"
+                                           value="{{ user.college or '' }}" placeholder="例如：软件学院">
+                                </div>
+                                <div>
+                                    <label for="verify_major">专业</label>
+                                    <input id="verify_major" name="major" class="form-control" maxlength="100"
+                                           value="{{ user.major or '' }}" placeholder="例如：软件工程">
+                                </div>
+                                <div>
+                                    <label for="verify_class_name">班级</label>
+                                    <input id="verify_class_name" name="class_name" class="form-control"
+                                           maxlength="100" value="{{ user.class_name or '' }}"
+                                           placeholder="例如：软件工程2024级1班">
+                                </div>
+                                <div>
+                                    <label for="verify_grade">年级</label>
+                                    <select id="verify_grade" name="grade" class="form-control">
+                                        <option value="">请选择年级</option>
+                                        {% for grade in ['2022级', '2023级', '2024级', '2025级', '2026级'] %}
+                                            <option value="{{ grade }}"{% if user.grade == grade %} selected{% endif %}>{{ grade }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                                <div>
+                                    <label for="verify_phone">手机号</label>
+                                    <input id="verify_phone" name="phone" class="form-control" maxlength="11"
+                                           value="{{ user.phone or '' }}" placeholder="请输入本人手机号">
+                                </div>
+                                <button type="submit">提交实名认证</button>
+                                <p id="identityVerifyStatus" class="identity-status" role="status"></p>
+                            </form>
+                        {% endif %}
+                    </section>
+                    <div class=" my_content">
+                        <div class="tab" role="tabpanel">
+                            <!-- Nav tabs -->
+                            <ul class="nav nav-tabs profile-tabs" role="tablist">
+                                <li role="presentation" class="active"><a href="#Section1" aria-controls="home"
+                                                                          title="账户信息" role="tab"
+                                                                          aria-selected="true"
+                                                                          data-toggle="tab"><span
+                                        class="profile-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle
+                                        cx="12" cy="7.5" r="3.5"></circle><path
+                                        d="M5 20c.5-4 3.1-6 7-6s6.5 2 7 6"></path></svg></span>账户信息</a></li>
+                                <li role="presentation"><a href="#Section2" aria-controls="profile" role="tab"
+                                                           title="购物车" aria-selected="false"
+                                                           data-toggle="tab"><span
+                                        class="profile-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path
+                                        d="M5 8h14l-1 12H6L5 8Z"></path><path d="M9 9V6a3 3 0 0 1 6 0v3"></path></svg></span>购物车</a></li>
+                                <li role="presentation"><a href="#Section3" aria-controls="messages" role="tab"
+                                                           title="在售商品" aria-selected="false"
+                                                           data-toggle="tab"><span
+                                        class="profile-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path
+                                        d="M4 11V5h6l10 10-6 6L4 11Z"></path><circle cx="8" cy="8"
+                                        r="1.2"></circle></svg></span>在售商品</a></li>
+                                <li role="presentation"><a href="#Section4" aria-controls="messages" role="tab"
+                                                           title="我的订单" aria-selected="false"
+                                                           data-toggle="tab"><span
+                                        class="profile-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path
+                                        d="M6 3h9l3 3v15H6V3Z"></path><path d="M9 10h6M9 14h6M9 18h4"></path></svg></span>我的订单</a></li>
+                                <li role="presentation"><a href="#Section5" aria-controls="messages" role="tab"
+                                                           title="站内消息" aria-selected="false"
+                                                           data-toggle="tab"><span
+                                        class="profile-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect
+                                        x="3" y="5" width="18" height="14" rx="1"></rect><path
+                                        d="m4 7 8 6 8-6"></path></svg></span>站内消息</a></li>
+                                <li role="presentation"><a href="#Section6" aria-controls="messages" role="tab"
+                                                           title="售出订单" aria-selected="false"
+                                                           data-toggle="tab"><span
+                                        class="profile-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path
+                                        d="M20 9H7M10 6 7 9l3 3M4 15h13M14 12l3 3-3 3"></path></svg></span>售出订单</a></li>
+                            </ul>
+
+                            <!-- Tab panes -->
+                            <div class="tab-content tabs">
+                                <div role="tabpanel" class="tab-pane fade in active" id="Section1">
+                                    <table class="table my_table">
+                                        <form action="#" id="userInfo_form">
+                                            <input type="hidden" name="id" class="can_change" value="{{ user.id }}">
+                                            <tr>
+                                                <td><span class="msg_left">头像</span></td>
+                                                <td>
+                                                    <div>
+                                                        <img id="head_img" src="{{ user.img_url }}"
+                                                             style="display: block">
+                                                        <button type="button" class="btn btn-default change_img"
+                                                                data-toggle="modal" data-target="#myModal">更换头像
+                                                        </button>
+                                                    </div>
+                                                </td>
+                                                <td>
+
+                                                </td>
+                                            </tr>
+
+                                            <tr>
+                                                <td><span class="msg_left">姓名</span></td>
+                                                <td>
+                                                    <input type="text" class="form-control can_change" disabled
+                                                           maxlength="20" name="username" value="{{ user.username }}">
+                                                </td>
+                                            </tr>
+                                            <tr class="password">
+                                                <td><span class="msg_left"><i class="glyphicon glyphicon-lock"
+                                                                              style="color: #E14961"></i>密码</span>
+                                                </td>
+                                                <td>
+                                                    <input type="text" class="form-control" disabled maxlength="20"
+                                                           placeholder="密码属于加锁密码，不予与显示,但可以修改">
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <td><span class="msg_left">联系电话</span></td>
+                                                <td>
+                                                    <input type="text" class="form-control can_change" disabled
+                                                           name="phone" maxlength="11" value="{{ user.phone }}">
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <td><span class="msg_left">地址</span></td>
+                                                <td>
+                                                    <input type="text" class="form-control can_change" disabled
+                                                           maxlength="100" name="addr" value="{{ user.addr }}">
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <td><span class="msg_left">QQ邮箱</span></td>
+                                                <td>
+                                                    {{ user.email }}
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <td><span class="msg_left">身份</span></td>
+                                                <td>
+
+                                                    {% if user.identity == 1 %}
+                                                        <span class="glyphicon glyphicon-queen"
+                                                              style="color: #D03A2B;font-size: 15px">管理员</span>
+                                                    {% else %}
+                                                        <span class="glyphicon glyphicon-user"
+                                                              style="color: darkgray;font-size: 15px">普通用户</span>
+                                                    {% endif %}
+
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <td><span class="msg_left">个人积分</span></td>
+                                                <td>
+                                                    <span>{{ user.scores }}分</span>
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <td></td>
+                                                <td>
+                                                    <button type="button" class="btn btn-danger edit_userInfo">修改信息
+                                                    </button>
+                                                    <button type="button" class="btn btn-default reset_msg"
+                                                            onclick="window.location.reload()"
+                                                            style="margin-left: 30px;display: none">还原信息
+                                                    </button>
+                                                </td>
+                                            </tr>
+                                        </form>
+                                    </table>
+                                </div>
+                                <div role="tabpanel" class="tab-pane fade" id="Section2">
+                                    <section class="cartMain">
+                                        <div class="cartMain_hd">
+                                            <ul class="order_lists cartTop">
+                                                <li class="list_chk">
+                                                    <!--所有商品全选-->
+                                                    <input type="checkbox" id="all" class="whole_check">
+                                                    <label for="all"></label>
+                                                    全选
+                                                </li>
+                                                <li class="list_con">商品信息</li>
+                                                <li class="list_price">单价</li>
+                                                <li class="list_amount">数量</li>
+                                                <li class="list_sum">金额</li>
+                                                <li class="list_op">操作</li>
+                                            </ul>
+                                        </div>
+
+                                        <div class="cartBox">
+                                            <div class="order_content">
+                                                {% for shopcart in user.shopcarts %}
+                                                    <ul class="order_lists">
+                                                        <li class="list_chk">
+                                                            <input type="checkbox" id="{{ shopcart.id }}"
+                                                                   class="son_check">
+                                                            <label for="{{ shopcart.id }}"></label>
+                                                        </li>
+                                                        <li class="list_con">
+                                                            <div class="list_img"><a href="javascript:;"><img
+                                                                    src="{{ shopcart.product.head_img }}" alt=""></a>
+                                                            </div>
+                                                            <div class="list_text"><a
+                                                                    href="{{ url_for('product.detail',id=shopcart.product.id) }}">{{ shopcart.product.pname }}</a>
+                                                            </div>
+                                                        </li>
+
+                                                        <li class="list_price">
+                                                            <p class="price">￥{{ shopcart.product.new_price }}</p>
+                                                        </li>
+                                                        <li class="list_amount">
+                                                            <div class="amount_box">
+                                                                <a href="javascript:;" class="reduce reSty">-</a>
+                                                                <input type="text" value="{{ shopcart.count }}"
+                                                                       class="sum">
+                                                                <a href="javascript:;" class="plus">+</a>
+                                                            </div>
+                                                        </li>
+                                                        <li class="list_sum">
+                                                            <p class="sum_price">￥{{ shopcart.subTotal }}</p>
+                                                        </li>
+                                                        <li class="list_op">
+                                                            <p class="del"><a href="javascript:;" class="delBtn"
+                                                                              sp_id="{{ shopcart.id }}">移除商品</a></p>
+                                                        </li>
+                                                    </ul>
+
+                                                {% endfor %}
+                                            </div>
+                                        </div>
+
+                                        <!--底部-->
+                                        <div class="bar-wrapper">
+                                            <div class="delete_all">
+                                                <a href="#" class="delBtn">全部删除</a>
+                                            </div>
+                                            <div class="bar-right">
+                                                <div class="piece">已选商品<strong class="piece_num">0</strong>件</div>
+                                                <div class="totalMoney">共计: <strong class="total_text">0.00</strong>
+                                                </div>
+                                                <div class="calBtn"><a href="javascript:;">结算</a></div>
+                                            </div>
+                                        </div>
+                                    </section>
+
+                                </div>
+
+                                <div role="tabpanel" class="tab-pane fade" id="Section3">
+                                    <table class="table xs_table">
+                                        <tr class="tr_head">
+                                            <td width="15%">图片</td>
+                                            <td width="25%">商品名</td>
+                                            <td width="13%">原价</td>
+                                            <td width="12%">出售价</td>
+                                            <td width="10%">数量</td>
+                                            <td width="15%">状态</td>
+                                            <td width="10%">操作</td>
+                                        </tr>
+                                        {% for product in user.products %}
+                                            {% if product.is_pass != 3 %}
+                                                <tr>
+                                                    <td width="15%"><img src="{{ product.head_img }}"></td>
+                                                    <td width="25%"><a
+                                                            href="{{ url_for('product.detail',id=product.id) }}"
+                                                            target="_blank">{{ product.pname }}</a></td>
+                                                    <td width="13%">￥{{ product.old_price }}</td>
+                                                    <td width="12%">￥{{ product.new_price }}</td>
+                                                    <td width="10%">{{ product.counts }}</td>
+                                                    <td width="15%">
+                                                        {% if product.is_pass == 0 %}
+                                                            <span class="shing">正在审核</span>
+                                                        {% elif product.is_pass == 1 %}
+                                                            <span class="no_pass">审核未通过</span>
+                                                        {% elif product.is_pass == 2 %}
+                                                            <span class="xsing">销售中</span>
+                                                        {% endif %}
+                                                    </td>
+                                                    <td width="10%">
+                                                        {% if product.is_pass == 0 %}
+                                                            <a href="#" id="{{ product.id }}" class="xj_product">删除</a>
+                                                        {% elif product.is_pass == 1 %}
+                                                            <a href="#" id="{{ product.id }}"
+                                                               class="repeat-check">重新审核</a>
+                                                        {% elif product.is_pass == 2 %}
+                                                            <a href="#" id="{{ product.id }}" class="xj_product">下架</a>
+                                                        {% endif %}
+
+                                                    </td>
+                                                </tr>
+                                            {% endif %}
+                                        {% endfor %}
+
+                                    </table>
+                                </div>
+                                <div role="tabpanel" class="tab-pane fade" id="Section4">
+                                    <div class="trade-order-list">
+                                        {% for order in user.orders %}
+                                            {{ render_order(order, 'buyer') }}
+                                        {% else %}
+                                            <p class="trade-order-empty">还没有购买订单。</p>
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                                <div role="tabpanel" class="tab-pane fade" id="Section5">
+                                    <div class="message-center">
+                                        <div class="message-center-head">
+                                            <span>MESSAGES</span>
+                                            <h3>站内消息</h3>
+                                            <p>与商品卖家直接沟通交易细节。</p>
+                                        </div>
+                                        <div class="message-center-columns">
+                                            <section class="message-group">
+                                                <h4>收到的消息 <span>{{ received_messages|length }}</span></h4>
+                                                {% for message in received_messages %}
+                                                    <article class="message-card">
+                                                        <img src="{{ message.sender.img_url }}" alt="{{ message.sender.username }}">
+                                                        <div>
+                                                            <strong>{{ message.sender.username }}</strong>
+                                                            <span>{{ message.create_time }}</span>
+                                                            <p>{{ message.content }}</p>
+                                                            {% if message.product %}
+                                                                <a href="{{ url_for('product.detail',id=message.product.id) }}">查看商品：{{ message.product.pname }}</a>
+                                                            {% endif %}
+                                                            <form class="message-reply-form" method="post"
+                                                                  action="{{ url_for('product.reply_message') }}">
+                                                                <input type="hidden" name="receiver_id" value="{{ message.sender_id }}">
+                                                                {% if message.product_id %}
+                                                                    <input type="hidden" name="product_id" value="{{ message.product_id }}">
+                                                                {% endif %}
+                                                                <input type="text" name="content" maxlength="1000"
+                                                                       placeholder="回复 {{ message.sender.username }}…" autocomplete="off">
+                                                                <button type="submit">回复</button>
+                                                            </form>
+                                                        </div>
+                                                    </article>
+                                                {% else %}
+                                                    <p class="message-empty">还没有收到消息。</p>
+                                                {% endfor %}
+                                            </section>
+                                            <section class="message-group">
+                                                <h4>我发出的消息 <span>{{ sent_messages|length }}</span></h4>
+                                                {% for message in sent_messages %}
+                                                    <article class="message-card message-card-sent">
+                                                        <img src="{{ message.receiver.img_url }}" alt="{{ message.receiver.username }}">
+                                                        <div>
+                                                            <strong>发给 {{ message.receiver.username }}</strong>
+                                                            <span>{{ message.create_time }}</span>
+                                                            <p>{{ message.content }}</p>
+                                                            {% if message.product %}
+                                                                <a href="{{ url_for('product.detail',id=message.product.id) }}">查看商品：{{ message.product.pname }}</a>
+                                                            {% endif %}
+                                                        </div>
+                                                    </article>
+                                                {% else %}
+                                                    <p class="message-empty">还没有发送过消息。</p>
+                                                {% endfor %}
+                                            </section>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div role="tabpanel" class="tab-pane fade" id="Section6">
+                                    <div class="trade-order-list">
+                                        {% for order in seller_orders|default([]) %}
+                                            {{ render_order(order, 'seller') }}
+                                        {% else %}
+                                            <p class="trade-order-empty">还没有售出订单。</p>
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <span class="self_tab" style="display: none">{{ tab }}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {#    模态框#}
+        <div class="modal fade" id="myModal" style="display: none" tabindex="-1" role="dialog"
+             aria-labelledby="myModalLabel">
+            <div class="modal-dialog" role="document">
+                <div class="modal-content img_modal">
+                    <div class="modal-header">
+                        <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span
+                                aria-hidden="true">&times;</span></button>
+                        <h4 class="modal-title" id="myModalLabel">更换头像</h4>
+                    </div>
+                    <div class="modal-body">
+                        <div class="container">
+                            <div class="imageBox">
+                                <div class="thumbBox"></div>
+                                <div class="spinner" style="display: none">点击左下侧按钮选择图像</div>
+                            </div>
+                            <div class="action">
+                                <div class="new-contentarea tc">
+                                    <a href="javascript:void(0)" class="upload-img" title="上传文件">
+                                        <label for="upload-file"><span
+                                                class="glyphicon glyphicon-folder-open open_file"></span></label>
+                                    </a>
+                                    <input type="file" class="" name="upload-file" id="upload-file"/>
+                                </div>
+                                <input type="button" id="btnCrop" class="Btnsty_peyton" value="裁切">
+                                <input type="button" id="btnZoomIn" class="Btnsty_peyton" value="+">
+                                <input type="button" id="btnZoomOut" class="Btnsty_peyton" value="-">
+                            </div>
+                            <div class="cropped"></div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-default close_img" data-dismiss="modal">关闭</button>
+                        <button type="button" class="btn btn-primary use_img">确定使用</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <script src="{{ url_for('static',filename='js/jquery-3.1.1.min.js') }}"></script>
+        <script type="text/javascript" src="{{ url_for('static',filename='js/cropbox.js') }}"></script>
+        <script type="text/javascript">
+            $(function () {
+                var options =
+                    {
+                        thumbBox: '.thumbBox',
+                        spinner: '.spinner',
+                        imgSrc: ''
+                    }
+                var cropper = $('.imageBox').cropbox(options);
+                $('#upload-file').on('change', function () {
+                    var reader = new FileReader();
+                    reader.onload = function (e) {
+                        options.imgSrc = e.target.result;
+                        cropper = $('.imageBox').cropbox(options);
+                    }
+                    reader.readAsDataURL(this.files[0]);
+                    this.files = [];
+                })
+                $('#btnCrop').on('click', function () {
+                    var img = cropper.getDataURL();
+
+                    $('.cropped').html('');
+                    $('.cropped').append('<img src="' + img + '" align="absmiddle" style="width:64px;margin-top:4px;border-radius:64px;box-shadow:0px 0px 12px #7E7E7E;" ><p>64px*64px</p>');
+                    $('.cropped').append('<img src="' + img + '" align="absmiddle" style="width:128px;margin-top:4px;border-radius:128px;box-shadow:0px 0px 12px #7E7E7E;"><p>128px*128px</p>');
+                    $('.cropped').append('<img src="' + img + '" align="absmiddle" style="width:180px;margin-top:4px;border-radius:180px;box-shadow:0px 0px 12px #7E7E7E;"><p>180px*180px</p>');
+                })
+                $('#btnZoomIn').on('click', function () {
+                    cropper.zoomIn();
+                })
+                $('#btnZoomOut').on('click', function () {
+                    cropper.zoomOut();
+                })
+            })
+        </script>
+    </div>
+{% endblock %}

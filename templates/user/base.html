@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#f5f5f7">
+    <title>{% block title %}{% endblock %}-山东大学二手交易</title>
+    <!--[if IE]>
+    <script src="http://libs.useso.com/js/html5shiv/3.7/html5shiv.min.js"></script>
+    <![endif]-->
+    <script src="{{ url_for('static',filename='js/jquery-3.1.1.min.js') }}"></script>
+    <link href="{{ url_for('static',filename='css/base.css') }}" rel="stylesheet" type="text/css"/>
+    <link href="{{ url_for('static',filename='sweetalert/sweetalert.css') }}" rel="stylesheet" type="text/css"/>
+    <link rel="shortcut icon" href="{{ url_for('static', filename='favicon.ico') }}" type="image/x-icon">
+    <link href="{{ url_for('static',filename='css/slider.css') }}" rel="stylesheet" type="text/css"/>
+    <link href="{{ url_for('static',filename='css/common.css') }}" rel="stylesheet" type="text/css"/>
+    <script src="{{ url_for('static',filename='js/base.js') }}"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@3.3.7/dist/css/bootstrap.min.css">
+    <!-- 可选的 Bootstrap 主题文件（一般不用引入） -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@3.3.7/dist/css/bootstrap-theme.min.css">
+    <!-- 最新的 Bootstrap 核心 JavaScript 文件 -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@3.3.7/dist/js/bootstrap.min.js"></script>
+    <script src="{{ url_for('static',filename='sweetalert/sweetalert.min.js') }}"></script>
+    <script src="{{ url_for('static',filename='sweetalert/xlalert.js') }}"></script>
+    <link href="{{ url_for('static',filename='circle/font-awesome.min.css') }}" rel="stylesheet" type="text/css"/>
+    <link href="{{ url_for('static',filename='circle/circle.css') }}" rel="stylesheet" type="text/css"/>
+
+    {% block head %}{% endblock %}
+    <link href="{{ url_for('static',filename='css/apple-theme.css', v='20261125-1') }}" rel="stylesheet" type="text/css"/>
+    <link href="{{ url_for('static',filename='css/editorial-theme.css', v='20261125-9') }}" rel="stylesheet" type="text/css"/>
+</head>
+<body>
+<span class="user_msg" hidden>{{ username }}</span>
+<header class="apple-header">
+    <div class="apple-nav">
+        <a class="apple-brand" href="{{ url_for('index') }}" aria-label="山东大学二手交易首页">
+            <img class="apple-brand-emblem" src="{{ url_for('static', filename='img/brand/sdu-emblem.svg') }}" alt="山东大学校徽">
+            <span class="apple-brand-copy">
+                <strong>山东大学</strong>
+                <small>二手交易</small>
+            </span>
+        </a>
+        <nav class="apple-nav-links" aria-label="主导航">
+            <a href="{{ url_for('index') }}">全部好物</a>
+            <a href="{{ url_for('product.getClassify',cid=5) }}">手机数码</a>
+            <a href="{{ url_for('product.getClassify',cid=8) }}">二手书</a>
+            <a href="{{ url_for('product.getClassify',cid=6) }}">生活用品</a>
+            <a href="{{ url_for('user.about') }}">关于</a>
+        </nav>
+        <form class="global-search" action="{{ url_for('product.search') }}" method="get" role="search">
+            <input type="search" name="q" value="{{ request.args.get('q', '') }}" placeholder="搜索商品、品类或关键词">
+            <button type="submit">搜索</button>
+        </form>
+        <div class="apple-nav-actions">
+            <a class="apple-text-link apple-publish-link" href="{{ url_for('index') }}?publish=1">发布闲置</a>
+            {% if user != null %}
+                {% if user.identity == 1 %}
+                    <a class="admin-review-link" href="{{ url_for('adminProducts') }}" aria-label="进入管理员审核中心">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M12 3 5 6v5c0 4.4 2.8 8.1 7 10 4.2-1.9 7-5.6 7-10V6l-7-3Z"></path>
+                            <path d="m9 12 2 2 4-4"></path>
+                        </svg>
+                        <span>审核中心</span>
+                        <span class="review-count">{{ pending_review_count }}</span>
+                    </a>
+                {% endif %}
+                <a class="apple-user-chip" href="{{ url_for('user.userInfo') }}">
+                    <img src="{{ user_img }}" alt="{{ username }}">
+                    <span>{{ username }}</span>
+                </a>
+                {% if user.verification_status == 2 %}
+                    <span class="identity-nav-badge is-verified">已实名</span>
+                {% else %}
+                    <a class="identity-nav-badge{% if user.verification_status == 1 %} is-pending{% endif %}"
+                       href="{{ url_for('user.userInfo') }}#identityVerification">
+                        {% if user.verification_status == 1 %}审核中{% else %}实名认证{% endif %}
+                    </a>
+                {% endif %}
+                <a class="apple-text-link apple-message-link" href="/user/userInfo?tab=4">
+                    消息
+                    <span class="message-count{% if not unread_message_count %} is-zero{% endif %}">{{ unread_message_count }}</span>
+                </a>
+                <a class="apple-logout-link" href="{{ url_for('user.logout') }}" aria-label="退出当前账号">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M10 5H5v14h5"></path>
+                        <path d="M13 8l4 4-4 4M8 12h9"></path>
+                    </svg>
+                    <span>退出登录</span>
+                </a>
+            {% else %}
+                <a class="apple-text-link apple-login-link" href="{{ url_for('user.login') }}">登录</a>
+                <a class="apple-pill-link" href="{{ url_for('user.register') }}">注册</a>
+            {% endif %}
+            <a class="apple-cart" href="/user/userInfo?tab=1" aria-label="购物车">
+                <span class="apple-bag-icon"></span>
+                <span>{{ length }}</span>
+            </a>
+        </div>
+    </div>
+    <nav class="category-ribbon" aria-label="商品分类">
+        <a href="{{ url_for('index') }}">全部好物</a>
+        {% for cate in categorys %}
+            <a href="{{ url_for('product.getClassify',cid=cate.id) }}">{{ cate.cname }}</a>
+        {% endfor %}
+    </nav>
+</header>
+<div id="main_show_id" class="main_show">
+    {% block main %}{% endblock %}
+    {#小火箭#}
+    <div style="display: none;" id="rocket-to-top">
+        <div style="opacity:0;display: block;" class="level-2"></div>
+        <div class="level-3"></div>
+    </div>
+</div>
+<footer class="apple-footer">
+    <div class="apple-footer-inner">
+        <div class="apple-footer-brand">
+            <img class="apple-brand-emblem" src="{{ url_for('static', filename='img/brand/sdu-emblem.svg') }}" alt="山东大学校徽">
+            <div>
+                <strong>山东大学二手交易</strong>
+                <p>让每一件闲置，都在校园里找到新的价值。</p>
+            </div>
+        </div>
+        <div class="apple-footer-links">
+            <a href="{{ url_for('index') }}">首页</a>
+            <a href="/user/about">关于我们</a>
+            <a href="{{ url_for('index') }}?publish=1">发布闲置</a>
+            <a href="/user/userInfo?tab=3">我的订单</a>
+        </div>
+        <div class="apple-footer-legal">© 2026 山东大学二手交易 · 校园闲置循环计划</div>
+    </div>
+</footer>
+<div class="easy_nav">
+    <div><a href="{{ url_for('product.getClassify',cid=5) }}">爆品类别</a></div>
+    <div><a href="/user/userInfo?tab=2">我的发布</a></div>
+    <div><a href="/user/userInfo?tab=3">我的订单</a></div>
+    <div><a href="{{ url_for('user.userInfo') }}">个人主页</a></div>
+    <div><a href="/user/userInfo?tab=1" target="_blank">购物车<span class="glyphicon glyphicon-shopping-cart"></span></a>
+    </div>
+    {% if user != null and 1 == user.identity %}
+        <div><a href="/admin">待我审核</a></div>
+    {% endif %}
+</div>
+<script>
+    (function () {
+        var fallback = "{{ url_for('static', filename='img/product-placeholder.svg') }}";
+        var carouselFallback = "{{ url_for('static', filename='img/carousel-placeholder.svg') }}";
+        function sourceFor(image) {
+            return image.matches(".lunbo_img") ? carouselFallback : fallback;
+        }
+        function replaceBrokenImages() {
+            document.querySelectorAll(".lunbo_img, #result img, .tabContent img, .recommed_area img, .productImage img, .post_user img, .head_img, .user_head, .apple-user-chip img, .has_join img, .editorial-look img, .editorial-item img").forEach(function (image) {
+                if (image.complete && image.naturalWidth === 0 && image.src.indexOf("placeholder.svg") === -1) {
+                    image.src = sourceFor(image);
+                }
+            });
+        }
+        document.addEventListener("error", function (event) {
+            var image = event.target;
+            if (image && image.tagName === "IMG" && image.src.indexOf("placeholder.svg") === -1) {
+                image.src = sourceFor(image);
+            }
+        }, true);
+        window.addEventListener("load", replaceBrokenImages);
+        setTimeout(replaceBrokenImages, 800);
+        setTimeout(replaceBrokenImages, 2500);
+    })();
+</script>
+</body>
+</html>

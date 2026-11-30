@@ -1,0 +1,102 @@
+@startuml 山东大学二手交易平台-系统用例图
+' 可编辑源文件：粘贴到 https://www.plantuml.com/plantuml 即可重新渲染
+left to right direction
+skinparam packageStyle rectangle
+skinparam usecase {
+  BackgroundColor #EAF2FC
+  BorderColor #3B5B92
+}
+skinparam actor {
+  BackgroundColor #FFFFFF
+  BorderColor #1F2D3D
+}
+
+actor "游客" as Guest
+actor "实名认证用户" as User
+actor "买家" as Buyer
+actor "卖家" as Seller
+actor "管理员" as Admin
+
+Buyer --|> User
+Seller --|> User
+
+rectangle "山东大学二手交易平台系统" {
+
+  package "游客功能" {
+    usecase "浏览与搜索商品" as UC_Browse
+    usecase "查看商品详情" as UC_Detail
+    usecase "注册账号" as UC_Register
+    usecase "登录" as UC_Login
+    usecase "找回密码" as UC_Reset
+  }
+
+  package "买家功能" {
+    usecase "加入购物车" as UC_Cart
+    usecase "管理购物车" as UC_CartMgr
+    usecase "立即购买" as UC_BuyNow
+    usecase "结算生成订单" as UC_Checkout
+    usecase "查看我的订单" as UC_MyOrder
+    usecase "确认/取消订单" as UC_ConfirmCancel
+  }
+
+  package "账户与互动（买家/卖家共用）" {
+    usecase "提交实名认证" as UC_Verify
+    usecase "编辑个人资料" as UC_Profile
+    usecase "收藏商品" as UC_Fav
+    usecase "评论与议价" as UC_Comment
+    usecase "站内私信联系卖家" as UC_Message
+    usecase "查看消息" as UC_Inbox
+  }
+
+  package "卖家功能" {
+    usecase "发布商品" as UC_Publish
+    usecase "下架商品" as UC_Unpublish
+    usecase "重新提交审核" as UC_Resubmit
+    usecase "处理卖家订单" as UC_SellerOrder
+  }
+
+  package "管理员功能" {
+    usecase "审核商品（通过/驳回）" as UC_ReviewProduct
+    usecase "审核实名认证" as UC_ReviewIdentity
+    usecase "发送审核通知" as UC_Notify
+  }
+
+  UC_ReviewProduct ..> UC_Notify : <<include>>
+  UC_ReviewIdentity ..> UC_Notify : <<include>>
+}
+
+Guest --> UC_Browse
+Guest --> UC_Detail
+Guest --> UC_Register
+Guest --> UC_Login
+Guest --> UC_Reset
+
+Buyer --> UC_Cart
+Buyer --> UC_CartMgr
+Buyer --> UC_BuyNow
+Buyer --> UC_Checkout
+Buyer --> UC_MyOrder
+Buyer --> UC_ConfirmCancel
+
+User --> UC_Verify
+User --> UC_Profile
+User --> UC_Fav
+User --> UC_Comment
+User --> UC_Message
+User --> UC_Inbox
+
+Seller --> UC_Publish
+Seller --> UC_Unpublish
+Seller --> UC_Resubmit
+Seller --> UC_SellerOrder
+
+Admin --> UC_ReviewProduct
+Admin --> UC_ReviewIdentity
+
+note right of UC_Publish
+  发布商品、加入购物车、结算下单、
+  联系卖家前需先通过校园实名认证。
+  交易完成需买卖双方分别确认；
+  任一参与方均可取消未完成订单。
+end note
+@enduml

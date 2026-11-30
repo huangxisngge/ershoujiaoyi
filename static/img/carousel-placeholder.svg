@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="500" viewBox="0 0 1200 500" role="img" aria-label="山东大学校园好物精选">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f8fbff"/>
+      <stop offset=".55" stop-color="#dceaff"/>
+      <stop offset="1" stop-color="#b8d4ff"/>
+    </linearGradient>
+    <linearGradient id="bag" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1688ff"/>
+      <stop offset="1" stop-color="#0055c7"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="500" fill="url(#bg)"/>
+  <circle cx="1050" cy="40" r="260" fill="#fff" opacity=".32"/>
+  <circle cx="1020" cy="470" r="300" fill="#92baff" opacity=".18"/>
+  <circle cx="140" cy="430" r="220" fill="#fff" opacity=".3"/>
+  <g transform="translate(760 88)">
+    <rect x="0" y="0" width="270" height="300" rx="44" fill="#fff" opacity=".78"/>
+    <rect x="62" y="88" width="146" height="132" rx="32" fill="url(#bag)"/>
+    <path d="M99 90c0-42 18-68 36-68s36 26 36 68" fill="none" stroke="#0b3f80" stroke-width="15" stroke-linecap="round"/>
+    <circle cx="223" cy="57" r="11" fill="#9bc5ff"/>
+  </g>
+  <g fill="#1d1d1f" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC',sans-serif">
+    <text x="92" y="150" font-size="18" font-weight="700" letter-spacing="5" fill="#0071e3">SHANDONG UNIVERSITY</text>
+    <text x="92" y="228" font-size="60" font-weight="700" letter-spacing="-3">校园好物精选</text>
+    <text x="94" y="284" font-size="22" fill="#5f6470">发现身边值得拥有的下一件好物</text>
+    <text x="94" y="356" font-size="14" font-weight="700" letter-spacing="4" fill="#4d6d96">SDU · SECOND-HAND MARKET</text>
+  </g>
+</svg>

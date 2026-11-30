@@ -1,0 +1,285 @@
+{% extends 'user/base.html' %}
+
+{% block title %}
+    商品详情
+{% endblock %}
+
+{% block head %}
+    <link href="{{ url_for('static', filename='css/product.css') }}" rel="stylesheet" type="text/css"/>
+    <script src="{{ url_for('static', filename='js/detail.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/base.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/paginathing.min.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/login_mt.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/product-detail.js', v='20261125-1') }}"></script>
+{% endblock %}
+
+{% block main %}
+    <div class="container productDetailPage">
+        <nav class="product-breadcrumb" aria-label="商品路径">
+            <a href="{{ url_for('index') }}">首页</a>
+            <span>/</span>
+            {% if product.categorysecond %}
+                <a href="{{ url_for('product.getClassify', cid=product.categorysecond.cid) }}">{{ product.categorysecond.category.cname }}</a>
+                <span>/</span>
+            {% endif %}
+            <span>{{ product.pname }}</span>
+        </nav>
+
+        <section class="productDetailHero">
+            <div class="productGallery">
+                <div class="gallery-thumbnails">
+                    {% for image in images %}
+                        <button type="button"
+                                class="gallery-thumbnail{% if loop.first %} is-active{% endif %}"
+                                data-gallery-src="{{ image }}"
+                                aria-label="查看商品图 {{ loop.index }}">
+                            <img src="{{ image }}" alt="{{ product.pname }} 图 {{ loop.index }}">
+                        </button>
+                    {% endfor %}
+                </div>
+                <div class="gallery-stage">
+                    <a id="zoom" href="{{ images[0] }}" target="_blank" title="查看原图">
+                        <img id="galleryMainImage" class="medium" src="{{ images[0] }}" alt="{{ product.pname }}">
+                    </a>
+                    <span class="gallery-note">真实商品图 · 点击可查看大图</span>
+                </div>
+            </div>
+
+            <aside class="productBuyPanel">
+                <div class="product-status-row">
+                    <span class="product-status">山东大学 · 校园闲置</span>
+                    <span class="product-condition">{{ product.condition_level or '9成新' }}</span>
+                    {% if product.counts == 0 %}
+                        <span class="product-availability is-sold">已售完</span>
+                    {% else %}
+                        <span class="product-availability">在售 · 仅 {{ product.counts }} 件</span>
+                    {% endif %}
+                </div>
+
+                <h1 class="name">{{ product.pname }}</h1>
+                <span class="no_use_pid" style="display:none">{{ product.id }}</span>
+                <span class="no_use_uid" style="display:none">{{ uid }}</span>
+
+                <div class="sn product-meta">
+                    <span>浏览 {{ product.click_count }} 次</span>
+                    <span class="love_dot">
+                        喜欢 <b class="love_nums">{{ users|length }}</b> 人
+                        {% if is_love == 1 %}
+                            <button type="button" class="product-favorite myLove do_myLove" title="取消收藏">♥</button>
+                        {% else %}
+                            <button type="button" class="product-favorite myLove" title="收藏商品">♡</button>
+                        {% endif %}
+                    </span>
+                    <span class="post_user">
+                        卖家
+                        <img id="{{ postUser.id }}" class="user_img_btn" title="查看该卖家的在售商品" src="{{ postUser.img_url }}" alt="{{ postUser.username }}">
+                    </span>
+                </div>
+
+                <div class="product-price-panel">
+                    <div class="info">
+                        <dl>
+                            <dt>校园价</dt>
+                            <dd><strong>¥{{ product.new_price }}</strong></dd>
+                        </dl>
+                        <dl>
+                            <dt>原价</dt>
+                            <dd><del>¥{{ product.old_price }}</del></dd>
+                        </dl>
+                        <dl>
+                            <dt>交易状态</dt>
+                            <dd>{% if product.counts == 0 %}已售完{% else %}支持当面交易{% endif %}</dd>
+                        </dl>
+                    </div>
+                </div>
+
+                <form action="{{ url_for('product.addCart') }}" method="post" id="cartForm">
+                    <input type="hidden" name="pid" value="{{ product.id }}"/>
+                    <div class="quantity">
+                        <span class="quantity-label">购买数量</span>
+                        <div class="quantity-stepper">
+                            <button type="button" class="quantity-button" data-qty-step="-1" aria-label="减少数量">−</button>
+                            <input id="count" name="count" value="1" maxlength="4" oninput="checkCount()"
+                                   onkeyup="this.value=this.value.replace(/\D/g,'')" onpaste="return false;" type="text">
+                            <button type="button" class="quantity-button" data-qty-step="1" aria-label="增加数量">+</button>
+                        </div>
+                        <span class="quantity-note">库存 {{ product.counts }} 件</span>
+                    </div>
+
+                    <div class="product-actions">
+                        {% if product.counts == 0 %}
+                            <input class="addCart product-primary-action" value="商品已售完" type="button" disabled>
+                        {% elif product.is_pass != 2 %}
+                            <input class="addCart product-primary-action" value="商品尚未上架" type="button" disabled>
+                        {% else %}
+                            <input id="addCart" class="addCart product-primary-action" value="加入购物车" type="button"
+                                   data-logged-in="{{ '1' if uid else '0' }}"
+                                   data-product-id="{{ product.id }}"
+                                   data-stock="{{ product.counts }}">
+                        {% endif %}
+                        {% if product.counts > 0 and product.is_pass == 2 %}
+                            <button type="button" class="product-buy-now" id="buyNow"
+                                    data-logged-in="{{ '1' if uid else '0' }}"
+                                    data-product-id="{{ product.id }}"
+                                    data-stock="{{ product.counts }}">
+                                确认交易
+                            </button>
+                        {% endif %}
+                        <button type="button" class="product-secondary-action contact-seller"
+                                data-logged-in="{{ '1' if uid else '0' }}"
+                                data-seller="{{ postUser.username }}">
+                            联系卖家
+                        </button>
+                        <button type="button" class="product-secondary-action myLove{% if is_love == 1 %} do_myLove{% endif %}">
+                            {% if is_love == 1 %}已收藏{% else %}收藏商品{% endif %}
+                        </button>
+                    </div>
+                    <div id="productActionFeedback" class="product-action-feedback" role="status"></div>
+                </form>
+
+                <div class="product-assurances">
+                    <span>校园社区</span>
+                    <span>真实图片</span>
+                    <span>当面验货</span>
+                </div>
+            </aside>
+        </section>
+
+        <section class="productDetailContent">
+            <div id="bar" class="bar product-tabs">
+                <ul>
+                    <li id="introductionTab" class="current"><a href="#introduction">商品描述</a></li>
+                    <li id="commnetTab"><a href="#ask">商品询问</a></li>
+                    <li id="loveTab"><a href="#love">收藏用户</a></li>
+                </ul>
+            </div>
+
+            <div id="introduction" class="introduction detail_all product-detail-panel">
+                <div class="product-section-title">
+                    <span>ABOUT THIS ITEM</span>
+                    <h2>商品描述</h2>
+                </div>
+                <p>{{ product.pDesc }}</p>
+                <div class="product-description-images">
+                    {% for image in images %}
+                        <img src="{{ image }}" alt="{{ product.pname }}">
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div id="love" class="show_love_user_area product-detail-panel">
+                <div class="product-section-title">
+                    <span>WISHLIST</span>
+                    <h2>收藏这件商品的人</h2>
+                </div>
+                <ul class="show_love_user">
+                    {% for user in users %}
+                        <div class="{{ user.id }}">
+                            <img src="{{ user.img_url }}" title="{{ user.username }}" alt="{{ user.username }}">
+                        </div>
+                    {% endfor %}
+                    {% if users|length == 0 %}
+                        <li class="no_like">暂时还没有人收藏</li>
+                    {% endif %}
+                </ul>
+            </div>
+
+            <div id="ask" class="love detail_all product-detail-panel">
+                <div class="product-section-title">
+                    <span>ASK THE SELLER</span>
+                    <h2>商品询问</h2>
+                </div>
+                <div class="write_comment_area">
+                    <textarea class="form-control real_comment" rows="4"
+                              placeholder="询问价格、成色、交易地点，或和卖家确认更多细节。"></textarea>
+                    <button type="button" class="btn comment_send">发送询问</button>
+                </div>
+                <span class="no_use_count" style="display:none">{{ product.counts }}</span>
+                <div class="show_comment_area">
+                    <ul class="list-group all_comment_in_out">
+                        {% for comment in comments %}
+                            <li class="list-group-item out_item">
+                                <div class="show_comment_content show_outer">
+                                    <img src="{{ comment.user.img_url }}" alt="{{ comment.user.username }}">
+                                    <p>{{ comment.content }}</p>
+                                    <strong>
+                                        <span>{{ comment.cdate }} · {{ comment.user.username }}</span>
+                                        {% if uid == comment.user.id or uid == product.uid %}
+                                            <span class="reply to_del"><a href="#" my_id="{{ comment.id }}">删除</a></span>
+                                        {% endif %}
+                                        <span><a href="#" class="reply to_relply" my_id="{{ comment.id }}">回复</a></span>
+                                        <span><a href="#" class="reply watch_all_reply" my_id="{{ comment.id }}">查看全部回复(<b>{{ comment.comments|length }}</b>)</a></span>
+                                    </strong>
+                                    <div class="show_all_reply">
+                                        <ul class="all_comment_in small_comment">
+                                            {% for comment1 in comment.comments %}
+                                                <li class="list-group-item list-group-inner">
+                                                    <div class="show_comment_content">
+                                                        <img src="{{ comment1.user.img_url }}" alt="{{ comment1.user.username }}">
+                                                        <p>{{ comment1.content }}</p>
+                                                        <strong>
+                                                            <span>{{ comment1.cdate }} · {{ comment1.user.username }}</span>
+                                                            {% if uid == comment.uid or uid == product.uid %}
+                                                                <span class="reply to_del1"><a href="#" my_id="{{ comment1.id }}">删除</a></span>
+                                                            {% endif %}
+                                                            <span><a href="#" class="reply to_relply" my_id="{{ comment.id }}">回复</a></span>
+                                                        </strong>
+                                                    </div>
+                                                </li>
+                                            {% endfor %}
+                                        </ul>
+                                        <textarea class="form-control real_comment1" rows="3"
+                                                  placeholder="回复这位同学，请保持友善。"></textarea>
+                                        <button type="button" cid="{{ comment.id }}" class="btn btn-default comment_send_small">回复</button>
+                                    </div>
+                                </div>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <div class="message-dialog-backdrop" id="messageSellerBackdrop"></div>
+    <section class="message-dialog chat-dialog" id="messageSellerDialog" aria-hidden="true"
+             aria-labelledby="messageSellerTitle"
+             data-thread-url="{{ url_for('product.message_thread') }}"
+             data-peer-id="{{ postUser.id }}"
+             data-peer-name="{{ postUser.username }}"
+             data-peer-avatar="{{ postUser.img_url }}">
+        <header class="chat-header">
+            <img class="chat-peer-avatar" src="{{ postUser.img_url }}" alt="{{ postUser.username }}">
+            <div class="chat-peer-meta">
+                <h2 id="messageSellerTitle">{{ postUser.username }}</h2>
+                <span>卖家 · 当面交易咨询</span>
+            </div>
+            <button type="button" class="message-dialog-close" id="messageSellerClose" aria-label="关闭">×</button>
+        </header>
+        <a class="chat-product-ref" href="{{ url_for('product.detail', id=product.id) }}">
+            <img src="{{ product.head_img }}" alt="{{ product.pname }}">
+            <div>
+                <strong>{{ product.pname }}</strong>
+                <span>¥{{ product.new_price }} · 交易中请注意当面验货</span>
+            </div>
+        </a>
+        <div class="chat-thread" id="chatThread" aria-live="polite">
+            <p class="chat-empty">正在加载会话…</p>
+        </div>
+        <form id="messageSellerForm" class="chat-compose">
+            <input type="hidden" name="product_id" value="{{ product.id }}">
+            <textarea id="messageSellerContent" name="content" rows="1" maxlength="1000"
+                      placeholder="输入消息，Enter 发送，Shift+Enter 换行"></textarea>
+            <button type="submit" class="message-send" id="messageSellerSend">发送</button>
+        </form>
+        <p class="message-dialog-status" id="messageSellerStatus"></p>
+    </section>
+
+    <div id="wrapper" class="post_list">
+        <div class="close_btn">关闭</div>
+        <h3>该卖家的其他在售商品 <span class="post_num">0</span> 件</h3>
+        <div class="product_list flex_row"></div>
+    </div>
+
+    {% include 'user/login_mt.html' %}
+{% endblock %}

@@ -1,0 +1,493 @@
+{% extends 'user/base.html' %}
+{% block title %}
+    首页
+{% endblock %}
+
+{% block head %}
+    <link href="{{ url_for('static',filename='css/index.css') }}" rel="stylesheet" type="text/css"/>
+    <!-- 最新版本的 Bootstrap 核心 CSS 文件 -->
+    <link rel="stylesheet" type="text/css" href="{{ url_for('static',filename='css/ssi-uploader.css') }}">
+    <script type="text/javascript" src="{{ url_for('static',filename='js/index.js', v='20261125-6') }}"></script>
+    <link rel="stylesheet" type="text/css" href="{{ url_for('static',filename='css/partialviewslider.css') }}">
+    <link rel="stylesheet" type="text/css" href="{{ url_for('static',filename='css/jSlider.min.css') }}">
+    <script src="{{ url_for('static',filename='js/login_mt.js') }}"></script>
+    <link rel="stylesheet" type="text/css" href="{{ url_for('static',filename='css/style_img.css') }}">
+    <link rel="stylesheet" type="text/css" href="{{ url_for('static',filename='img_trans/default.css') }}">
+    <link rel="stylesheet" type="text/css" href="{{ url_for('static',filename='img_trans/demo.css',v=2) }}">
+    <script type="text/javascript" src="{{ url_for('static',filename='js/dotdotdot.js') }}"></script>
+    <script src="{{ url_for('static',filename='js/editorial-motion.js') }}"></script>
+
+{% endblock %}
+
+{% block main %}
+    <div class="load-bg">
+        <div class="load-icon">
+            <img class="imgRotate" src="{{ url_for('static',filename='img/loading.png') }}">
+            <span>商品发布中，请耐心等候...</span>
+        </div>
+    </div>
+    <div class="container index">
+        <section class="editorial-hero">
+            <div class="editorial-stage">
+                <div class="editorial-heading">
+                    <span class="editorial-kicker">SHANDONG UNIVERSITY · CAMPUS EDIT 01</span>
+                    <h1>Try the<br>campus look.</h1>
+                    <p>把闲置带进下一段校园生活。发现身边好物，也让每件物品继续被喜欢。</p>
+                </div>
+                <div class="editorial-lookstrip">
+                    {% set look_photos = [
+                        url_for('static', filename='img/editorial/look-1.jpg'),
+                        url_for('static', filename='img/editorial/look-2.jpg'),
+                        url_for('static', filename='img/editorial/look-3.jpg'),
+                        url_for('static', filename='img/editorial/look-4.jpg'),
+                        url_for('static', filename='img/editorial/look-5.jpg')
+                    ] %}
+                    {% for product in comment_products[:5] %}
+                        <a class="editorial-look look-position-{{ loop.index }}"
+                           href="{{ url_for('product.detail',id=product.id) }}"
+                           data-depth="{{ [1.6, 1.2, 0.6, 1.2, 1.6][loop.index0] }}">
+                            <span class="editorial-look-number">0{{ loop.index }}</span>
+                            <img src="{{ look_photos[loop.index0] }}" alt="校园生活方式摄影 {{ loop.index }}">
+                            <span class="editorial-look-name">{{ product.pname }}</span>
+                        </a>
+                    {% endfor %}
+                </div>
+                <div class="editorial-stage-foot">
+                    <span>01 / THE CAMPUS EDIT</span>
+                    <a href="#hotProduct">向下浏览 ↓</a>
+                </div>
+            </div>
+            <aside class="editorial-panel">
+                <div class="editorial-panel-head">
+                    <span>IN THIS EDIT</span>
+                    <h2>校园精选</h2>
+                    <p>Editor's picks from the Shandong University community.</p>
+                </div>
+                <div class="editorial-list">
+                    {% for product in extend_products %}
+                        <a class="editorial-item" href="{{ url_for('product.detail',id=product.id) }}">
+                            <span class="editorial-item-index">0{{ loop.index }}</span>
+                            <img src="{{ product.images }}" alt="{{ product.pname }}">
+                            <span class="editorial-item-copy">
+                                <small>PRE-LOVED · SDU</small>
+                                <strong>{{ product.pname }}</strong>
+                                <em>¥{{ product.new_price }}</em>
+                            </span>
+                            <span class="editorial-plus">+</span>
+                        </a>
+                    {% endfor %}
+                </div>
+                <div class="editorial-bundle">
+                    <span>CAMPUS LOOP<br>Bundle the edit</span>
+                    <strong>{{ extend_products|length }} 件精选</strong>
+                </div>
+                <a class="editorial-cta" href="#hotProduct">
+                    浏览全部好物
+                    <span>→</span>
+                </a>
+            </aside>
+        </section>
+        <div class="catalog-tools" aria-label="快速分类">
+            <span class="catalog-tools-label">快速浏览</span>
+            <a class="is-active" href="{{ url_for('index') }}">全部</a>
+            {% for cate in categorys %}
+                <a href="{{ url_for('product.getClassify',cid=cate.id) }}">{{ cate.cname }}</a>
+            {% endfor %}
+            <a class="catalog-tools-action" href="{{ url_for('index') }}?publish=1">＋ 发布闲置</a>
+        </div>
+        <div class="top_area">
+            <div class="lunbo">
+                <div id="slider1" data-delay="3000" class="jSlider" data-loop="true" data-indicator="always">
+                    {% for product in extend_products %}
+                        <div>
+                            <a href="{{ url_for('product.detail',id=product["id"]) }}" target="_blank">
+                                <img class="lunbo_img" title="{{ product['pname'] }}" src="{{ product['images'] }}"
+                                     alt=""/>
+                            </a>
+                        </div>
+                    {% endfor %}
+                </div>
+
+            </div>
+            <div class="recommed_area">
+                <h4>校园好价</h4>
+                <div>
+                    <div id="result" class="result table clearfix">
+                        <ul class="my_list">
+                            {% for product in comment_products %}
+                                <li>
+                                    <a href="{{ url_for('product.detail',id=product.id) }}" target="_blank"
+                                       class="comment_product">
+                                        <img src="{{ product.images }}" width="170" height="170"
+                                             style="display: inline-block;"/>
+                                        <div>
+                                            <span class="product_title">{{ product.pname }}</span>
+                                            <span class="price">校园价： ￥ {{ product.new_price }}元</span>
+                                        </div>
+                                    </a>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                </div>
+            </div>
+            <div class="user_area  flex_col">
+                <div class="flex_row user_one">
+                    <div class="head_area">
+                        {% if user != null %}
+                            <img class="head_img" src="{{ user.img_url }}">
+                        {% else %}
+                            <a href="{{ url_for('user.login') }}"><img class="head_img" src="{{ url_for('static',filename='img/users.png') }}"></a>
+                        {% endif %}
+                    </div>
+                    <div class="flex_col user_other1">
+                        <div class="name_area user_other2">
+                            {% if user != null %}
+                                <span class="username">{{ user.username }}</span>
+                                <a href="{{ url_for('user.logout') }}">退出</a>
+                            {% else %}
+                                <span class="username">SDUer</span>
+                                <a href="{{ url_for('user.login') }}">登录</a>
+                            {% endif %}
+                        </div>
+                        <div class="flex_row user_other">
+                            <div class="flex_row flex_center">
+                                <a href="/user/userInfo?tab=1"><img class="icon_img" src="{{ url_for('static',filename='img/cart.png') }}"></a>
+                                {% if length != 0 %}
+                                    <span>{{ length }}</span>
+                                {% else %}
+                                    <span>0</span>
+                                {% endif %}
+                            </div>
+                            <div class="flex_row flex_center">
+                                <img class="icon_img" src="{{ url_for('static',filename='img/jf.png') }}">
+                                <span>暂未开通</span>
+                            </div>
+                        </div>
+                        <div>
+                            <span style="color: #3d4444">欢迎来到山东大学二手交易</span>
+                        </div>
+                    </div>
+                </div>
+                <div>
+                    <a href="{{ url_for('product.getClassify',cid=2) }}">
+                        <img class="ad_img" src="{{ url_for('static',filename='img/xz.png') }}">
+                    </a>
+                    <a href="{{ url_for('product.getClassify',cid=5) }}">
+                        <img class="ad_img" src="{{ url_for('static',filename='img/addd1.png') }}">
+                    </a>
+                </div>
+            </div>
+        </div>
+        <div class="container">
+            <div class="row">
+                <div>
+                    <div class="tab" role="tabpanel">
+                        <!-- Nav tabs -->
+                        <ul class="nav nav-tabs my_nav_tab" role="tablist">
+                            <li role="presentation" class="active"><a href="#Section1" aria-controls="home" role="tab"
+                                                                      data-toggle="tab">发现好物</a></li>
+                            <li role="presentation"><a href="#Section2" aria-controls="profile" role="tab"
+                                                       data-toggle="tab">发布闲置</a></li>
+                        </ul>
+                        <!-- Tab panes -->
+                        <div class="tab-content tabs">
+                            <div role="tabpanel" class="tab-pane fade in active" id="Section1">
+                                <div class="span24" id="buy">
+                                    <div id="hotProduct" class="hotProduct clearfix">
+                                        <div class="title">
+                                            <strong>正在流行</strong>
+                                            <!-- <a  target="_blank"></a> -->
+                                        </div>
+                                        <ul class="tab">
+                                            <li class="current">
+                                                <a href="./蔬菜分类.htm?tagIds=1" target="_blank"></a>
+                                            </li>
+                                            <li>
+                                                <a target="_blank"></a>
+                                            </li>
+                                            <li>
+                                                <a target="_blank"></a>
+                                            </li>
+                                        </ul>
+                                        <ul class="tabContent" style="display: block;">
+                                            {% for product in hot_products %}
+                                                <li>
+                                                    <div class="wrapper">
+                                                        <div class="item">
+                                                            <img src="{{ product.images }}"
+                                                                 data-original="http://storage.shopxx.net/demo-image/3.0/201301/0ff130db-0a1b-4b8d-a918-ed9016317009-thumbnail.jpg"
+                                                                 style="display: block;">
+                                                            <span class="information" title="{{ product["pname"] }}">
+                                      <ul class="product_msg">
+                                            <li class="card-product-name">{{ product["pname"] }}</li>
+                                            <li class="card-condition">成色：{{ product["condition_level"] }}</li>
+                                            <li>余量:仅有<span style="color: #E14961">{{ product["counts"] }}</span>个</li>
+                                            <li>校园价:<span
+                                                    style="color: #E14961">￥{{ product["new_price"] }}</span></li>
+                                            <li>原价:<span style="color: #E14961">￥<del>{{ product["old_price"] }}</del></span></li>
+                                            <li><button type="button"
+                                                        onclick="window.open('{{ url_for('product.detail',id=product.id) }}')"
+                                                        class="btn btn-danger buy" data-toggle="button"
+                                                        aria-pressed="false" autocomplete="off">查看详情</button></li>
+                                      </ul>
+
+                                  </span>
+                                                        </div>
+                                                    </div>
+                                                </li>
+                                            {% endfor %}
+                                        </ul>
+                                    </div>
+                                </div>
+                                <div class="span24">
+                                    <div id="newProduct" class="newProduct clearfix">
+                                        <div class="title">
+                                            <strong>最近上新</strong>
+                                            <a target="_blank"></a>
+                                        </div>
+                                        <ul class="tab">
+                                            <li class="current">
+                                                <a href="./蔬菜分类.htm?tagIds=2" target="_blank"></a>
+                                            </li>
+                                            <li>
+                                                <a target="_blank"></a>
+                                            </li>
+                                            <li>
+                                                <a target="_blank"></a>
+                                            </li>
+                                        </ul>
+                                        <ul class="tabContent" style="display: block;">
+                                            {% for product in new_products %}
+                                                <li>
+                                                    <div class="wrapper">
+                                                        <div class="item">
+                                                            <img src="{{ product.images }}"
+                                                                 data-original="http://storage.shopxx.net/demo-image/3.0/201301/0ff130db-0a1b-4b8d-a918-ed9016317009-thumbnail.jpg"
+                                                                 style="display: block;">
+                                                            <span class="information" title="{{ product["pname"] }}">
+                                      <ul class="product_msg">
+                                            <li class="card-product-name">{{ product["pname"] }}</li>
+                                            <li class="card-condition">成色：{{ product["condition_level"] }}</li>
+                                            <li>余量:仅有<span style="color: #E14961">{{ product["counts"] }}</span>个</li>
+                                            <li>校园价:<span
+                                                    style="color: #E14961">￥{{ product["new_price"] }}</span></li>
+                                            <li>原价:<span style="color: #E14961">￥<del>{{ product["old_price"] }}</del></span></li>
+                                            <li><button type="button"
+                                                        onclick="window.open('{{ url_for('product.detail',id=product.id) }}')"
+                                                        class="btn btn-danger buy" data-toggle="button"
+                                                        aria-pressed="false" autocomplete="off">查看详情</button></li>
+                                      </ul>
+
+                                  </span>
+                                                        </div>
+                                                    </div>
+                                                </li>
+                                            {% endfor %}
+
+                                        </ul>
+                                    </div>
+                                </div>
+                                <div class="span24">
+                                    <div class="friendLink">
+                                        <dl>
+                                            <dt>交易指南</dt>
+                                            <dd>
+                                                <a target="_blank">发布规范</a>
+                                                |
+                                            </dd>
+                                            <dd>
+                                                <a target="_blank">当面交易</a>
+                                                |
+                                            </dd>
+                                            <dd>
+                                                <a target="_blank">安全提示</a>
+                                                |
+                                            </dd>
+                                            <dd>
+                                                <a target="_blank">隐私保护</a>
+                                                |
+                                            </dd>
+
+                                            <dd class="more">
+                                                <a>更多</a>
+                                            </dd>
+                                        </dl>
+                                    </div>
+                                </div>
+                            </div>
+                            <div role="tabpanel" class="tab-pane fade" id="Section2">
+
+                                <div class="inner_head">
+                                    <img src="{{ url_for('static',filename='img/prd.jpg') }}">
+                                    <span class="small_title">
+                            <h3>山东大学二手交易</h3>
+                        </span>
+                                </div>
+                                <div class="inner_body">
+                                    {% if user == null %}
+                                        <div class="publish-access">
+                                            <span>PUBLISH YOUR ITEM</span>
+                                            <h3>登录后发布闲置</h3>
+                                            <p>登录并完成校园实名认证后，就可以发布自己的二手物品。</p>
+                                            <a href="{{ url_for('user.login') }}">去登录</a>
+                                        </div>
+                                    {% elif user.verification_status != 2 %}
+                                        <div class="publish-access">
+                                            <span>CAMPUS VERIFICATION REQUIRED</span>
+                                            <h3>发布前需要完成实名认证</h3>
+                                            <p>实名认证通过后，发布、交易和联系卖家功能会同时开放。</p>
+                                            <a href="{{ url_for('user.userInfo') }}#identityVerification">去认证</a>
+                                        </div>
+                                    {% else %}
+                                        <form id="product_form" class="publish-form">
+                                            <div class="publish-form-intro">
+                                                <div>
+                                                    <span>NEW LISTING</span>
+                                                    <h3>发布一件校园闲置</h3>
+                                                    <p>请填写真实信息，提交后会进入管理员审核。</p>
+                                                </div>
+                                                <strong>01 / ITEM DETAILS</strong>
+                                            </div>
+
+                                            <div class="publish-form-grid">
+                                                <label class="publish-field publish-field-wide" for="publish_category">
+                                                    <span>商品分类</span>
+                                                    <div class="publish-category-row">
+                                                        <select class="form-control must_input_product" id="publish_category">
+                                                            <option value="">请选择一级分类</option>
+                                                            {% for category in categorys %}
+                                                                <option value="{{ category.id }}">{{ category.cname }}</option>
+                                                            {% endfor %}
+                                                        </select>
+                                                        <select class="form-control must_input_product" id="publish_subcategory" disabled>
+                                                            <option value="">请选择二级分类</option>
+                                                        </select>
+                                                    </div>
+                                                </label>
+
+                                                <label class="publish-field publish-field-wide" for="pname">
+                                                    <span>商品名称</span>
+                                                    <input type="text" maxlength="50" id="pname"
+                                                           class="form-control must_input_product"
+                                                           placeholder="例如：高等数学教材、九成新蓝牙耳机">
+                                                </label>
+
+                                                <label class="publish-field publish-field-wide" for="pDesc">
+                                                    <span>商品描述</span>
+                                                    <textarea class="form-control must_input_product" id="pDesc" rows="4"
+                                                              maxlength="1000"
+                                                              placeholder="说明使用情况、瑕疵、配件和方便交易的地点"></textarea>
+                                                </label>
+
+                                                <label class="publish-field" for="condition_level">
+                                                    <span>商品成色</span>
+                                                    <select class="form-control" id="condition_level">
+                                                        <option value="全新">全新</option>
+                                                        <option value="95新">95新</option>
+                                                        <option value="9成新" selected>9成新</option>
+                                                        <option value="8成新">8成新</option>
+                                                    </select>
+                                                </label>
+
+                                                <label class="publish-field" for="counts">
+                                                    <span>商品数量</span>
+                                                    <input type="number" min="1" max="100" id="counts"
+                                                           class="form-control must_input_product"
+                                                           placeholder="1">
+                                                </label>
+
+                                                <label class="publish-field" for="old_price">
+                                                    <span>商品原价</span>
+                                                    <input type="number" min="0" step="0.01" id="old_price"
+                                                           class="form-control must_input_product"
+                                                           placeholder="例如：49.80">
+                                                </label>
+
+                                                <label class="publish-field" for="new_price">
+                                                    <span>校园售价</span>
+                                                    <input type="number" min="0.01" step="0.01" id="new_price"
+                                                           class="form-control must_input_product"
+                                                           placeholder="例如：18.00">
+                                                </label>
+                                            </div>
+
+                                            <section class="publish-photo-section">
+                                                <div class="publish-photo-head">
+                                                    <div>
+                                                        <span>PRODUCT PHOTOS</span>
+                                                        <h4>商品照片</h4>
+                                                    </div>
+                                                    <small>最多 4 张，第一张作为封面</small>
+                                                </div>
+                                                <label class="publish-photo-picker" for="publish-images">
+                                                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                                                        <rect x="3" y="4" width="18" height="16" rx="1.5"></rect>
+                                                        <circle cx="9" cy="9" r="2"></circle>
+                                                        <path d="m5 18 5-5 4 4 2-2 3 3"></path>
+                                                    </svg>
+                                                    <strong>选择商品照片</strong>
+                                                    <span>支持 JPG、PNG、GIF，单张不超过 3 MB</span>
+                                                </label>
+                                                <input type="file" id="publish-images"
+                                                       accept=".jpg,.jpeg,.png,.gif,image/jpeg,image/png,image/gif"
+                                                       multiple hidden>
+                                                <div id="publishImagePreview" class="publish-image-preview"></div>
+                                            </section>
+
+                                            <div class="publish-submit-row">
+                                                <p id="publishStatus" class="publish-status" role="status"></p>
+                                                <button type="button" id="publishProductButton">提交审核</button>
+                                            </div>
+                                        </form>
+                                    {% endif %}
+                                </div>
+                                <div class="span24">
+                                    <div class="friendLink">
+                                        <dl>
+                                            <dt>交易指南</dt>
+                                            <dd>
+                                                <a target="_blank">发布规范</a>
+                                                |
+                                            </dd>
+                                            <dd>
+                                                <a target="_blank">当面交易</a>
+                                                |
+                                            </dd>
+                                            <dd>
+                                                <a target="_blank">安全提示</a>
+                                                |
+                                            </dd>
+                                            <dd>
+                                                <a target="_blank">隐私保护</a>
+                                                |
+                                            </dd>
+
+                                            <dd class="more">
+                                                <a>更多</a>
+                                            </dd>
+                                        </dl>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    </div>
+    {% include 'user/login_mt.html' %}
+    {#    # 小火箭#}
+    <div style="display: none;" id="rocket-to-top">
+        <div style="opacity:0;display: block;" class="level-2"></div>
+        <div class="level-3"></div>
+    </div>
+    <script src="{{ url_for('static',filename='img_trans/modernizr.custom.34807.js') }}"></script>
+    <script>
+        if (!Modernizr.csstransforms3d) document.getElementById('information').style.display = 'block';
+        $(function () {
+            $(".product_title").dotdotdot();
+        })
+    </script>
+{% endblock %}

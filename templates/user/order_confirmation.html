@@ -1,0 +1,95 @@
+{% extends 'user/base.html' %}
+
+{% block title %}
+    订单详情
+{% endblock %}
+
+{% block head %}
+    <script src="{{ url_for('static',filename='js/order-actions.js') }}"></script>
+{% endblock %}
+
+{% block main %}
+    {% set confirmations = order.confirmations %}
+    {% set buyer_confirmed = (confirmations|selectattr('user_id', 'equalto', order.uid)|list|length) > 0 %}
+    {% set seller_confirmed = (confirmations|selectattr('role', 'equalto', 'seller')|list|length) %}
+    {% set seller_ids = [] %}
+    {% for item in order.orderItems %}
+        {% if item.product and item.product.uid and item.product.uid not in seller_ids %}
+            {% set _ = seller_ids.append(item.product.uid) %}
+        {% endif %}
+    {% endfor %}
+    {% set current_confirmed = (confirmations|selectattr('user_id', 'equalto', uid)|list|length) > 0 %}
+    <div class="container orderConfirmation">
+        <header class="order-success-head">
+            <span>ORDER CREATED</span>
+            <h1>线下交易订单。</h1>
+            <p>本平台不进行线上付款。请买卖双方当面验货交易，并在交易完成后各自确认。</p>
+        </header>
+
+        <section class="order-confirmation-card">
+            <div class="order-confirmation-meta">
+                <div>
+                    <span>订单编号</span>
+                    <strong>{{ order.id }}</strong>
+                </div>
+                <div>
+                    <span>下单时间</span>
+                    <strong>{{ order.ordertime }}</strong>
+                </div>
+                <div>
+                    <span>订单状态</span>
+                    <strong>
+                        {% if order.state == 1 %}交易已完成
+                        {% elif order.state == 2 %}已取消
+                        {% else %}待双方确认交易
+                        {% endif %}
+                    </strong>
+                </div>
+            </div>
+
+            <div class="order-confirmation-items">
+                {% for item in order.orderItems %}
+                    <article class="order-confirmation-item">
+                        <a href="{{ url_for('product.detail',id=item.product.id) }}">
+                            <img src="{{ item.product.head_img }}" alt="{{ item.product.pname }}">
+                        </a>
+                        <div class="order-item-copy">
+                            <span>{{ item.product.condition_level or '9成新' }} · 校园二手</span>
+                            <h2><a href="{{ url_for('product.detail',id=item.product.id) }}">{{ item.product.pname }}</a></h2>
+                            <p>卖家：{{ item.product.user.username if item.product.user else '校园卖家' }}</p>
+                        </div>
+                        <div class="order-item-numbers">
+                            <span>¥{{ item.product.new_price }} × {{ item.count }}</span>
+                            <strong>¥{{ item.sub_total }}</strong>
+                        </div>
+                    </article>
+                {% endfor %}
+            </div>
+
+            <div class="order-confirmation-total">
+                <span>订单总额</span>
+                <strong>¥{{ order.total_money }}</strong>
+            </div>
+            <div class="trade-order-confirmation order-confirmation-check">
+                <div class="{{ 'is-confirmed' if buyer_confirmed else '' }}">
+                    <span>{{ '✓' if buyer_confirmed else '○' }}</span> 买家确认
+                </div>
+                <div class="{{ 'is-confirmed' if seller_confirmed >= seller_ids|length and seller_ids|length > 0 else '' }}">
+                    <span>{{ '✓' if seller_confirmed >= seller_ids|length and seller_ids|length > 0 else '○' }}</span>
+                    卖家确认 {{ seller_confirmed }}/{{ seller_ids|length }}
+                </div>
+            </div>
+        </section>
+
+        <div class="order-confirmation-actions">
+            {% if order.state == 0 %}
+                {% if not current_confirmed %}
+                    <button type="button" class="order-action-primary confirm-order" data-order-id="{{ order.id }}">确认交易完成</button>
+                {% endif %}
+                <button type="button" class="order-action-secondary cancel-order" data-order-id="{{ order.id }}">取消订单</button>
+            {% endif %}
+            <a class="order-action-secondary" href="{{ url_for('index') }}">继续逛逛</a>
+            <a class="order-action-primary" href="/user/userInfo?tab=3">查看我的订单</a>
+        </div>
+    </div>
+{% endblock %}

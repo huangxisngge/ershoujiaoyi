@@ -1,0 +1,17 @@
+{% extends 'user/base.html' %}
+
+{% block title %}
+    {{ title }}
+{% endblock %}
+
+{% block main %}
+    <div class="container error-page">
+        <span>{{ code }}</span>
+        <h1>{{ title }}</h1>
+        <p>{{ message }}</p>
+        <div class="error-page-actions">
+            <a href="{{ url_for('index') }}">返回首页</a>
+            <a href="/user/userInfo">进入个人中心</a>
+        </div>
+    </div>
+{% endblock %}

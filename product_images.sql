@@ -1,0 +1,20 @@
+-- Local product photography used by the demo catalogue.
+UPDATE product SET images = '/static/img/products/iphone-xs.jpg', head_img = '/static/img/products/iphone-xs.jpg' WHERE id = '00337a10d29b11e8802cb808cfd4f089';
+UPDATE product SET images = '/static/img/products/macbook.jpg', head_img = '/static/img/products/macbook.jpg' WHERE id = '0631afe0914211eab7d4acde48001122';
+UPDATE product SET images = '/static/img/products/airpods.jpg', head_img = '/static/img/products/airpods.jpg' WHERE id = '0989b8f6d2a111e8a452b808cfd4f089';
+UPDATE product SET images = '/static/img/products/phone-black.jpg', head_img = '/static/img/products/phone-black.jpg' WHERE id = '3284b00c592e11eab856acde48001122';
+UPDATE product SET images = '/static/img/products/iphone-silver.jpg', head_img = '/static/img/products/iphone-silver.jpg' WHERE id = '34d0b7e8d2a111e8ac05b808cfd4f089';
+UPDATE product SET images = '/static/img/products/sneaker-dark.jpg', head_img = '/static/img/products/sneaker-dark.jpg' WHERE id = '38037514d2a011e89676b808cfd4f089';
+UPDATE product SET images = '/static/img/products/iphone-red.jpg', head_img = '/static/img/products/iphone-red.jpg' WHERE id = '484152348e0211eaa870acde48001122';
+UPDATE product SET images = '/static/img/products/iphone-red.jpg', head_img = '/static/img/products/iphone-red.jpg' WHERE id = '4bd0b7508e0211eaa870acde48001122';
+UPDATE product SET images = '/static/img/products/tablet.jpg', head_img = '/static/img/products/tablet.jpg' WHERE id = '64dad6d2d4d111e8866fb808cfd4f089';
+UPDATE product SET images = '/static/img/products/backpack.jpg', head_img = '/static/img/products/backpack.jpg' WHERE id = '73336ac8555d11ea8a88acde48001122';
+UPDATE product SET images = '/static/img/products/hair-dryer.jpg', head_img = '/static/img/products/hair-dryer.jpg' WHERE id = '9ccbc7628ea211eaaed5acde48001122';
+UPDATE product SET images = '/static/img/products/camera.jpg', head_img = '/static/img/products/camera.jpg' WHERE id = 'adf6ec2ed29f11e88a64b808cfd4f089';
+UPDATE product SET images = '/static/img/products/scooter.jpg', head_img = '/static/img/products/scooter.jpg' WHERE id = 'b0fe4e328ea011ea9d5eacde48001122';
+UPDATE product SET images = '/static/img/products/sneaker-white.jpg', head_img = '/static/img/products/sneaker-white.jpg' WHERE id = 'b6136dc6d2a111e8b281b808cfd4f089';
+UPDATE product SET images = '/static/img/products/jacket.jpg', head_img = '/static/img/products/jacket.jpg' WHERE id = 'ca7f2450d2a011e8add8b808cfd4f089';
+UPDATE product SET images = '/static/img/products/messenger-bag.jpg', head_img = '/static/img/products/messenger-bag.jpg' WHERE id = 'd130f60a914311eab7d4acde48001122';
+UPDATE product SET images = '/static/img/products/tablet-alt.jpg', head_img = '/static/img/products/tablet-alt.jpg' WHERE id = 'f08252166c4411ea9a1cacde48001122';
+UPDATE product SET images = '/static/img/products/sneaker-red.jpg', head_img = '/static/img/products/sneaker-red.jpg' WHERE id = 'fa659a2cd29d11e890a5b808cfd4f089';
+UPDATE product SET images = '/static/img/products/watch.jpg', head_img = '/static/img/products/watch.jpg' WHERE id = 'fbe6d908d29e11e88b6fb808cfd4f089';

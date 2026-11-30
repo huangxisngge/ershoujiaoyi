@@ -1,0 +1,45 @@
+{% extends 'user/base.html' %}
+
+{% block title %}
+    关于我们
+{% endblock %}
+{% block head %}
+    <link href="{{ url_for('static',filename='css/index.css') }}" rel="stylesheet" type="text/css"/>
+    <link href="{{ url_for('static',filename='css/about.css') }}" rel="stylesheet" type="text/css"/>
+    <!-- 最新版本的 Bootstrap 核心 CSS 文件 -->
+{% endblock %}
+{% block main %}
+    <div class="about_area container base_word">
+        <div class="about_statement">
+            <span>SDU · CAMPUS MARKET</span>
+            <h1>让好物流转，<br>让校园更轻盈。</h1>
+            <a href="{{ url_for('product.getClassify',cid=5) }}">发现校园好物</a>
+        </div>
+        <h2 class="about_title">山东大学二手交易</h2>
+        <span class="about_small">让校园里的好物持续流动</span>
+        <p class="about_desc">
+            这是面向山东大学师生的校园闲置交易空间。我们希望用更轻松、更可信的方式连接每一件好物，
+            让闲置物品找到真正需要它的人，也让可持续的生活方式成为校园日常。
+        </p>
+        <div class="has_join">
+            {% for user in userList %}
+                <div>
+                    <img title="{{ user['username'] }}" src="{{ user['img_url'] }}">
+                </div>
+            {% endfor %}
+            <div>
+                <a href="/user/register">
+                    <img class="more" src="{{ url_for('static',filename='image/more.png') }}" title="期待你的加入"
+                         alt="山东大学二手交易"/>
+                </a>
+            </div>
+        </div>
+        <h1 class="about_title">校园精选好物</h1>
+        <div class="ad_area">
+            <a href="/product/detail?id=9ccbc7628ea211eaaed5acde48001122">
+                <img class="more" src="{{ url_for('static',filename='image/about_ad1.png') }}" title="戴森吹风机"
+                     alt="山东大学二手交易"/>
+            </a>
+        </div>
+    </div>
+{% endblock %}

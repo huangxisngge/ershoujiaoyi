@@ -333,20 +333,34 @@ def checkPassword():
 
 @user_dp.route("/editUserInfo", methods=['POST'])
 def editUserInfo():
-    id = request.form.get("id")
-    username = request.form.get("username")
-    password = request.form.get("password")
-    name = request.form.get("username")
-    phone = request.form.get("phone")
-    addr = request.form.get("addr")
-    user = User.query.get(id)
-    if password is not None and password != "":
+    uid = session.get('uid')
+    if uid is None:
+        return jsonify({"error": "1", "msg": "请先登录"}), 401
+    user = User.query.get(uid)
+    if user is None:
+        return jsonify({"error": "1", "msg": "账号不存在，请重新登录"}), 401
+
+    username = request.form.get("username", "").strip()
+    password = request.form.get("password", "")
+    phone = request.form.get("phone", "").strip()
+    addr = request.form.get("addr", "").strip()
+
+    if len(username) < 2 or len(username) > 20:
+        return jsonify({"error": "1", "msg": "用户名需要 2 到 20 个字符"}), 400
+    if User.query.filter(User.username == username, User.id != uid).first() is not None:
+        return jsonify({"error": "1", "msg": "该用户名已被使用"}), 409
+
+    if password != "":
+        if len(password) < 6 or len(password) > 20:
+            return jsonify({"error": "1", "msg": "密码需要 6 到 20 个字符"}), 400
         user.password = generate_password_hash(password)
-    user.name = name
+
+    user.username = username
+    user.name = username
     user.phone = phone
     user.addr = addr
     db.session.commit()
-    return jsonify()
+    return jsonify({"error": "0", "msg": "个人信息修改完成"})
 
 
 @user_dp.route("/resetPassword")

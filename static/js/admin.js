@@ -37,7 +37,7 @@ $(function () {
         console.log(id)
         $(this).css({'background-color': 'gray'});
         $(this).attr("disabled", true);
-        $.get("/product/passItem", {"id": id}, function (result) {
+        $.post("/product/passItem", {"id": id}, function (result) {
             if (result.error == 0) {
                 zlalert.alertSuccess("商品上线成功", function () {
                     window.location.reload();
@@ -56,7 +56,7 @@ $(function () {
         console.log(id)
         $(this).css({'background-color': 'gray'});
         $(this).attr("disabled", true);
-        $.get("/product/no_pass", {"id": id}, function (result) {
+        $.post("/product/no_pass", {"id": id}, function (result) {
             if (result.error == 0) {
                 zlalert.alertSuccess("商品驳回成功", function () {
                     window.location.reload();

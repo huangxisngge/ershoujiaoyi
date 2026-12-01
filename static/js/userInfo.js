@@ -236,7 +236,7 @@ $(function () {
             "confirmText": "下架",
             'msg': "确认下架商品吗？",
             "confirmCallback": function () {
-                $.getJSON('/product/deleteProduct', 'pid=' + pid, function (result) {
+                $.post('/product/deleteProduct', {pid: pid}, function (result) {
                     if (result.error == 0) {
                         $that.parents('tr').remove()
                         if ($(".tr_head").parents('.xs_table').find('tr').length <= 1) {
@@ -261,7 +261,7 @@ $(function () {
             "confirmText": "上架",
             'msg': "确认重新申请上架商品吗？",
             "confirmCallback": function () {
-                $.getJSON('/product/repeat_check', 'pid=' + pid, function (result) {
+                $.post('/product/repeat_check', {pid: pid}, function (result) {
                     if (result.error == 0) {
                         $that.parents('tr').find(".no_pass").text("审核中...")
                     } else {

@@ -1,5 +1,6 @@
 import base64
 import uuid
+from functools import wraps
 
 from flask import Blueprint, request, render_template, redirect, url_for, session, jsonify
 from sqlalchemy import and_, or_
@@ -10,6 +11,30 @@ from pojo import *
 from redis_cache import redis_cache
 
 product_dp = Blueprint("product", __name__, url_prefix="/product", template_folder="../templates/product")
+
+
+def login_required(view):
+    @wraps(view)
+    def wrapped(*args, **kwargs):
+        if session.get("uid") is None:
+            return jsonify({"error": "1", "msg": "请先登录"}), 401
+        return view(*args, **kwargs)
+
+    return wrapped
+
+
+def admin_required(view):
+    @wraps(view)
+    def wrapped(*args, **kwargs):
+        uid = session.get("uid")
+        user = User.query.get(uid) if uid else None
+        if user is None:
+            return jsonify({"error": "1", "msg": "请先登录"}), 401
+        if user.identity != 1:
+            return jsonify({"error": "1", "msg": "没有审核权限"}), 403
+        return view(*args, **kwargs)
+
+    return wrapped
 
 
 @product_dp.route("/search")
@@ -514,41 +539,50 @@ def find_one():
 
 
 # 重新提交
-@product_dp.route("/repeat_check")
+@product_dp.route("/repeat_check", methods=["POST"])
+@login_required
 def repeat_check():
+    uid = session.get("uid")
+    pid = request.form.get("pid") or request.args.get("pid")
+    product = Product.query.get(pid) if pid else None
+    if product is None:
+        return jsonify({"error": "1", "msg": "商品不存在"}), 404
+    if product.uid != uid:
+        return jsonify({"error": "1", "msg": "无权操作该商品"}), 403
     redis_cache.delete("productList")
     redis_cache.delete("productList1")
     redis_cache.delete("productList2")
-    pid = request.args.get('pid')
-    products = Product.query.filter(Product.id == pid).first()
-    products.is_pass = 0
+    product.is_pass = 0
     db.session.commit()
     return jsonify({"error": '0'})
 
 
 # 通过
-@product_dp.route("/passItem")
+@product_dp.route("/passItem", methods=["POST"])
+@admin_required
 def passItem():
-    id = request.args.get('id')
-    products = Product.query.filter(Product.id == id).first()
-    products.is_pass = 2
+    id = request.form.get("id") or request.args.get("id")
+    product = Product.query.get(id) if id else None
+    if product is None:
+        return jsonify({"error": "1", "msg": "商品不存在"}), 404
+    product.is_pass = 2
     db.session.commit()
     redis_cache.delete("productList1")
     redis_cache.delete("productList3")
     return jsonify({"error": '0'})
 
-    return jsonify({"error": "1"})
-
 
 # 驳回
-@product_dp.route("/no_pass")
+@product_dp.route("/no_pass", methods=["POST"])
+@admin_required
 def no_pass():
-    id = request.args.get('id')
-    products = Product.query.filter(Product.id == id).first()
-    products.is_pass = 1
+    id = request.form.get("id") or request.args.get("id")
+    product = Product.query.get(id) if id else None
+    if product is None:
+        return jsonify({"error": "1", "msg": "商品不存在"}), 404
+    product.is_pass = 1
     db.session.commit()
     return jsonify({"error": '0'})
-    return jsonify({"error": "1"})
 
 
 @product_dp.route("/change_nums")
@@ -717,20 +751,24 @@ def getCategorySecond():
     return jsonify(cs_dicts)
 
 
-@product_dp.route("/deleteProduct")
+@product_dp.route("/deleteProduct", methods=["POST"])
+@login_required
 def deleteProduct():
-    pid = request.args.get('pid')
+    uid = session.get("uid")
+    pid = request.form.get("pid") or request.args.get("pid")
     if pid == "" or pid is None:
-        return jsonify({'error': '1'})
+        return jsonify({'error': '1', "msg": "缺少商品编号"}), 400
     product = Product.query.get(pid)
-    if product is not None:
-        pid = product.id
-        shopCart = ShopCart.query.filter(ShopCart.pid == pid).first()
-        if shopCart is not None:
-            return jsonify({"error": "1", "msg": "已经被用户加入购物车，不能下架"})
-        orderItem = OrderItem.query.filter(OrderItem.pid == pid).first()
-        if orderItem is not None:
-            return jsonify({"error": "1", "msg": "已经被用户加入订单列表，不能下架"})
-        product.is_pass = 3
-        db.session.commit()
-        return jsonify({'error': "0"})
+    if product is None:
+        return jsonify({'error': '1', "msg": "商品不存在"}), 404
+    if product.uid != uid:
+        return jsonify({"error": "1", "msg": "无权操作该商品"}), 403
+    shopCart = ShopCart.query.filter(ShopCart.pid == product.id).first()
+    if shopCart is not None:
+        return jsonify({"error": "1", "msg": "已经被用户加入购物车，不能下架"})
+    orderItem = OrderItem.query.filter(OrderItem.pid == product.id).first()
+    if orderItem is not None:
+        return jsonify({"error": "1", "msg": "已经被用户加入订单列表，不能下架"})
+    product.is_pass = 3
+    db.session.commit()
+    return jsonify({'error': "0"})

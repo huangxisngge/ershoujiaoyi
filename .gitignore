@@ -29,3 +29,6 @@ logs/
 Thumbs.db
 .idea/
 .vscode/
+
+# Windows reserved device name, created by accident by some tools
+nul

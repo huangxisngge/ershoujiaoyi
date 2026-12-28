@@ -92,6 +92,15 @@ def search():
     )
 
 
+def _split_love_users(love_user):
+    """product.love_user 以 `uid_uid_` 的形式保存收藏者，这里统一解析。"""
+    return [item for item in (love_user or "").split("_") if item]
+
+
+def _join_love_users(uids):
+    return "".join("%s_" % uid for uid in uids)
+
+
 @product_dp.route("/detail")
 def detail():
     is_love = 0
@@ -104,14 +113,12 @@ def detail():
     db.session.commit()
     users = []
     images = product.images.split('@')
-    if product.love_user is not None:
-        uids = product.love_user.split('_')
-        for uid in uids:
-            if uid != "":
-                user = User.query.get(uid)
-                if uid == my_uid:
-                    is_love = 1
-                users.append(user)
+    for uid in _split_love_users(product.love_user):
+        if uid == my_uid:
+            is_love = 1
+        user = User.query.get(uid)
+        if user is not None:
+            users.append(user)
     categorys = Category.query.all()
     postUser = User.query.get(product.uid)
     comments = Comment.query.filter(Comment.pid == pid).order_by(Comment.cdate.desc()).all()
@@ -125,24 +132,27 @@ def do_myLove():
     pid = request.args.get("pid")
     uid = session.get('uid')
     if uid is None:
-        return redirect(url_for('index'))
+        return jsonify({"error": "1", "msg": "请先登录"}), 401
     user = User.query.get(uid)
+    if user is None:
+        return jsonify({"error": "1", "msg": "账号不存在，请重新登录"}), 401
     product = Product.query.get(pid)
+    if product is None:
+        return jsonify({"error": "1", "msg": "商品不存在"}), 404
+
+    love_users = _split_love_users(product.love_user)
     if str(flag) == '0':
-        if product.love_user is None:
-            product.love_user = uid + "_"
-        else:
-            product.love_user = product.love_user + uid + "_"
-        db.session.commit()
+        # 重复点击“收藏”不重复写入
+        if uid not in love_users:
+            love_users.append(uid)
+            product.love_user = _join_love_users(love_users)
+            db.session.commit()
     else:
-        users = []
-        uids = product.love_user.split('_')
-        for uid1 in uids:
-            if uid == uid1:
-                pos = product.love_user.index(str(uid))
-                id_len = len(str(uid))
-                product.love_user = product.love_user.replace(product.love_user[pos:(pos + 1 + id_len)], "")
-                db.session.commit()
+        # 只有确实收藏过才移除，且只移除自己的 uid
+        if uid in love_users:
+            love_users = [item for item in love_users if item != uid]
+            product.love_user = _join_love_users(love_users)
+            db.session.commit()
     return jsonify({"img_url": user.img_url, "uid": user.id})
 
 
@@ -170,13 +180,20 @@ def add_comment():
 def delete_comment():
     uid = session.get('uid')
     if uid is None:
-        return redirect(url_for('index'))
+        return jsonify({"error": "1", "msg": "请先登录"}), 401
     comment_id = request.args.get("comment_id")
-    if comment_id is not None:
-        comment = Comment.query.get(comment_id)
-        db.session.delete(comment)
-        db.session.commit()
-    return jsonify()
+    comment = Comment.query.get(comment_id) if comment_id else None
+    if comment is None:
+        return jsonify({"error": "1", "msg": "评论不存在或已删除"}), 404
+
+    product = Product.query.get(comment.pid)
+    # 与详情页的删除按钮保持一致：评论作者，或该商品的发布者
+    if comment.uid != uid and (product is None or product.uid != uid):
+        return jsonify({"error": "1", "msg": "没有权限删除这条评论"}), 403
+
+    db.session.delete(comment)
+    db.session.commit()
+    return jsonify({"error": "0", "msg": "评论已删除"})
 
 
 @product_dp.route("/add_product", methods=['POST'])
